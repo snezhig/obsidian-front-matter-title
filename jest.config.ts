@@ -3,7 +3,7 @@ import type { Config } from "jest";
 const config: Config = {
     preset: "ts-jest",
     testEnvironment: "node",
-    moduleDirectories: ["node_modules", __dirname],
+    moduleDirectories: ["node_modules", "<rootDir>"],
     bail: true,
     setupFilesAfterEnv: ["<rootDir>/jest.setup.ts", "<rootDir>/test/setup/window.ts"],
     cacheDirectory: "<rootDir>/var/cache",
