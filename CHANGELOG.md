@@ -6,6 +6,13 @@ compare link. Headings must be `## X.Y.Z` (the version, no `v`) so CI can find t
 
 At release time, rename `## Unreleased` to the version being released.
 
+## Unreleased
+
+### Fixed
+
+- Hovering over the Outline, Backlinks, or Outgoing links tab now shows the panel name
+  when the Tabs feature is enabled (#298).
+
 ## 4.3.0
 
 ### Added
