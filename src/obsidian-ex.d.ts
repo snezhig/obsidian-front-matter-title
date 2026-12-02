@@ -130,6 +130,22 @@ declare module "obsidian" {
         unlinkedDom: SearchDOM;
     }
 
+    export interface OutgoingLinkViewExt extends View {
+        outgoingLink: OutgoingLink;
+    }
+
+    export interface OutgoingLink {
+        unlinkedDom: {
+            el: HTMLElement;
+            resultDomLookup: Map<TFile, { vChildren: { children: OutgoingMatch[] } }>;
+        };
+        unlinkedDomInfo: WeakMap<OutgoingMatch, { files: TFile[] }>;
+    }
+
+    interface OutgoingMatch {
+        el: HTMLElement;
+    }
+
     export abstract class Chooser {
         setSuggestions(e: any): any;
         renderSuggestions(): void;
