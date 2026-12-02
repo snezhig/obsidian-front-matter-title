@@ -11,6 +11,7 @@ At release time, rename `## Unreleased` to the version being released.
 ### Added
 
 - Explorer can show a folder's title from its index note. Choose the note's filename in Explorer → Manage.
+- Dragging a note from the file explorer into the editor now uses its Suggest title when “Add title to inserted links” is on.
 
 ### Fixed
 

@@ -1,6 +1,6 @@
 import { Feature } from "@src/Enum";
 import FunctionReplacer from "@src/Utils/FunctionReplacer";
-import { Chooser, SuggestModalChooserFileItem } from "obsidian";
+import { AppExt, Chooser, MarkdownFileInfo, SuggestModalChooserFileItem, TFile } from "obsidian";
 import AbstractFeature from "../AbstractFeature";
 import { inject, injectable, named, type interfaces } from "inversify";
 import SI from "@config/inversify.types";
@@ -58,6 +58,18 @@ export default class SuggestFeature extends AbstractFeature<Feature> {
 
     getId(): Feature {
         return SuggestFeature.getId();
+    }
+
+    getDroppedLink(info: MarkdownFileInfo | undefined): string | null {
+        if (!this.state || this.config.insertAlias === false || !info?.file) {
+            return null;
+        }
+        const dragged = (info.app as AppExt).dragManager?.draggable;
+        if (dragged?.type !== "file" || !(dragged.file instanceof TFile) || dragged.file.extension !== "md") {
+            return null;
+        }
+        const title = this.resolver.resolve(dragged.file.path);
+        return title ? info.app.fileManager.generateMarkdownLink(dragged.file, info.file.path, undefined, title) : null;
     }
 
     private createChooserReplacer(chooser: Newable<Chooser>): void {

@@ -3,6 +3,9 @@ import { Events, MarkdownView, MetadataCache, Plugin, TFile, TFolder, View, Work
 
 declare module "obsidian" {
     export class AppExt extends App {
+        dragManager?: {
+            draggable?: { type: string; file?: TFile | TFolder };
+        };
         internalPlugins: {
             getEnabledPluginById: (id: string) => Plugin | null;
         };

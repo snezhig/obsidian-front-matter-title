@@ -72,7 +72,7 @@ const en = {
             desc: "Replace shown titles in suggest modals",
             insertAlias: {
                 name: "Add title to inserted links",
-                desc: "Use the displayed title as the alias when choosing a file suggestion. Turn off to keep Obsidian's normal link text. Note Link can still rewrite links separately.",
+                desc: "Use the displayed title as the link text when choosing a file suggestion or dragging a note into the editor. Note Link can still rewrite links separately.",
             },
         },
         [Feature.Tab]: {

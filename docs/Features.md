@@ -77,6 +77,15 @@ suggestion adds its displayed title as the link alias, e.g. `[[note|My title]]`.
 default. Turn it off to keep the readable title in the suggestions while letting Obsidian
 insert its normal link text, e.g. `[[note]]`. Existing aliases chosen explicitly are preserved.
 
+The same setting applies when you drag a Markdown note from the file explorer into the editor.
+For example, suppose `20261202.md` is at the vault root and its Suggest title is “Release plan”.
+With wikilinks and shortest paths, dropping it inserts `[[20261202|Release plan]]`.
+With Markdown links and relative paths, dropping it into `Meetings/Agenda.md` inserts
+`[Release plan](../20261202.md)`. Both work with **Note Link** turned off.
+
+On an Android phone in portrait mode, the open file explorer can cover the editor and intercept
+the drop. In that layout, type `[[` and select the note to insert the link with its title.
+
 The separate **Note Link** feature can still rewrite links inside your notes. Turn off
 **Note Link** too if you want to prevent that automatic rewriting.
 
