@@ -10,6 +10,8 @@ At release time, rename `## Unreleased` to the version being released.
 
 ### Fixed
 
+- With the Backlink feature enabled, Unlinked mentions now show the configured title
+  of the source note in Backlinks and of each possible destination in Outgoing links (#284).
 - Hovering over the Outline, Backlinks, or Outgoing links tab now shows the panel name
   when the Tabs feature is enabled (#298).
 
