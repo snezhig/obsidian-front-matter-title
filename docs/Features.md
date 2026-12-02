@@ -70,7 +70,19 @@ Enable **Sort** in **Explorer → Manage** to sort folders and files by their di
 
 ### Suggest
 
-> Replace shown titles in suggest modals — the quick switcher, link autocompletion, and similar pop‑ups.
+#### Quick Switcher
+
+Enable **Suggest**, open Quick Switcher with **Ctrl/Cmd+O**, and type part or all of a note’s title. Quick Switcher searches the title produced by the Suggest **Main** template, using **Fallback** when Main yields no title. Filenames and existing aliases are searchable too. **Alias** can stay off.
+
+The same query is shown below with **Alias** off in both cases. With Suggest on, two notes match **Le Guin — A Wizard of Earthsea**. Use the paths to choose one with the arrow keys, then press **Enter** to open it or **Ctrl/Cmd+Enter** to open it in a new tab. [Book note and template](./TemplateExamples.md#find-a-book-in-quick-switcher)
+
+| Suggest off | Suggest on |
+|---|---|
+| ![Quick Switcher offers to create a note named Le Guin — A Wizard of Earthsea](img/Suggest%20Off%201.png) | ![Quick Switcher finds Le Guin — A Wizard of Earthsea at books/0042 and books/0084](img/Suggest%20On%201.png) |
+
+#### Link suggestions
+
+When you type `[[`, Suggest shows readable titles in Obsidian’s link suggestions.
 
 Under **Suggest → Manage**, **Add title to inserted links** controls whether selecting a file
 suggestion adds its displayed title as the link alias, e.g. `[[note|My title]]`. It is on by
@@ -91,7 +103,6 @@ The separate **Note Link** feature can still rewrite links inside your notes. Tu
 
 |            Disabled            |            Enabled            |
 |:------------------------------:|:-----------------------------:|
-| ![](img/Suggest%20Off%201.png) | ![](img/Suggest%20On%201.png) |
 | ![](img/Suggest%20Off%202.png) | ![](img/Suggest%20On%202.png) |
 
 ### Bookmarks

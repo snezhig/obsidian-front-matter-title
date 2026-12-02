@@ -12,6 +12,7 @@ At release time, rename `## Unreleased` to the version being released.
 
 - Explorer can show a folder's title from its index note. Choose the note's filename in Explorer → Manage.
 - Dragging a note from the file explorer into the editor now uses its Suggest title when “Add title to inserted links” is on.
+- Quick Switcher can find notes by their Suggest title, even when Alias is off.
 
 ### Fixed
 

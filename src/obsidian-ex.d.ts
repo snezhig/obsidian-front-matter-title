@@ -7,6 +7,9 @@ declare module "obsidian" {
             draggable?: { type: string; file?: TFile | TFolder };
         };
         internalPlugins: {
+            getPluginById(
+                id: "switcher"
+            ): { instance: { QuickSwitcherModal?: { prototype: QuickSwitcherModal } } } | null;
             getEnabledPluginById: (id: string) => Plugin | null;
         };
 
@@ -167,6 +170,13 @@ declare module "obsidian" {
         alias?: string;
     }
 
+    export type QuickSwitcherSuggestion = SearchResultContainer &
+        (SuggestModalChooserFileItem | { type: "unresolved" | "bookmark" });
+
+    export interface QuickSwitcherModal {
+        getSuggestions(query: string): QuickSwitcherSuggestion[] | Promise<QuickSwitcherSuggestion[]>;
+    }
+
     export interface SearchDOM {
         el: HTMLDivElement;
         resultDomLookup: Map<TFile, HTMLDivElement>;
@@ -185,6 +195,7 @@ declare module "obsidian" {
     }
 
     export abstract class MetadataCacheExt extends MetadataCache {
+        isUserIgnored(path: string): boolean;
         getCachedFiles(): string[];
     }
 

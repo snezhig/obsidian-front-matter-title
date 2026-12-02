@@ -1,5 +1,5 @@
 import { mock } from "jest-mock-extended";
-import { Chooser, SuggestModalChooserFileItem, TFile } from "obsidian";
+import { AppExt, Chooser, SuggestModalChooserFileItem, TFile } from "obsidian";
 import { interfaces } from "inversify";
 import SuggestFeature from "@src/Feature/Suggest/SuggestFeature";
 import FeatureService from "@src/Feature/FeatureService";
@@ -37,7 +37,8 @@ describe("Suggest link aliases (#292)", () => {
         feature = new SuggestFeature(
             TestChooser as unknown as interfaces.Newable<Chooser>,
             mock<FeatureService>({ createResolver: () => resolver }),
-            { enabled: true, insertAlias, templates: { main: "", fallback: "" } }
+            { enabled: true, insertAlias, templates: { main: "", fallback: "" } },
+            mock<AppExt>({ internalPlugins: mock<AppExt["internalPlugins"]>() })
         );
         feature.enable();
     };

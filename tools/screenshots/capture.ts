@@ -204,33 +204,6 @@ describe("Front Matter Title — documentation screenshots", function () {
         );
     });
 
-    it("Suggest (quick switcher)", async function () {
-        const open = async () => {
-            await cmd("switcher:open");
-            await $(".prompt").waitForExist({ timeout: 20000 });
-            await browser.execute(() => {
-                const input = document.querySelector(".prompt input") as HTMLInputElement | null;
-                if (input) {
-                    input.value = "note";
-                    input.dispatchEvent(new Event("input", { bubbles: true }));
-                }
-            });
-            await browser.pause(1500);
-        };
-        const close = () => browser.keys(["Escape"]);
-
-        await disableFeatures();
-        await open();
-        await shotEl(".prompt", "Suggest Off 1.png");
-        await close();
-
-        await reloadFeatures();
-        await open();
-        await waitForText(".prompt", "Note");
-        await shotHighlighted(".prompt", ".suggestion-title", "The Linker Note", "Suggest On 1.png");
-        await close();
-    });
-
     it("Bookmarks", async function () {
         const sel = ".workspace-leaf-content[data-type='bookmarks']";
         // Idempotent: only expand if the group is collapsed (never toggle shut),
@@ -443,5 +416,35 @@ describe("Front Matter Title — documentation screenshots", function () {
         await browser.executeObsidian(({ app }) => (app as any).setting.close());
         await waitForText(folder, "Billing migration");
         await captureFolder("ExplorerFolderTitles On.png");
+    });
+
+    it("Suggest (quick switcher)", async function () {
+        const query = "Le Guin — A Wizard of Earthsea";
+        await browser.executeObsidian(async ({ app }, id) => {
+            const features = (app as any).plugins.getPlugin(id).storage.get("features");
+            features.get("alias").get("enabled").set(false);
+            features.get("suggest").get("templates").get("main").set("{{author}} — {{title}}");
+            await app.vault.createFolder("books");
+            const note = "---\nauthor: Le Guin\ntitle: A Wizard of Earthsea\n---\n";
+            await app.vault.create("books/0042.md", note);
+            await app.vault.create("books/0084.md", note);
+        }, PLUGIN_ID);
+
+        const open = async () => {
+            await cmd("switcher:open");
+            await $(".prompt-input").setValue(query);
+        };
+        await disableFeatures();
+        await open();
+        await $(".prompt .suggestion-action").waitForDisplayed();
+        await shotEl(".prompt", "Suggest Off 1.png");
+        await browser.keys(["Escape"]);
+
+        await reloadFeatures();
+        await open();
+        await waitForText(".prompt-results", "books/0042");
+        await waitForText(".prompt-results", "books/0084");
+        await shotEl(".prompt", "Suggest On 1.png");
+        await browser.keys(["Escape"]);
     });
 });

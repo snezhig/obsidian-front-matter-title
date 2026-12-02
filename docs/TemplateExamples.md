@@ -118,3 +118,20 @@ owner: Finance
 | `{{owner}} — {{title\|#h1}}` | Finance — Billing migration | Combines the `owner` property with the heading. |
 
 Add `title: Billing rollout` to the frontmatter and the same templates display **Billing rollout** and **Finance — Billing rollout**, respectively.
+
+## Find a book in Quick Switcher
+
+Save this note as `books/0042.md`.
+
+```yaml
+---
+author: Le Guin
+title: A Wizard of Earthsea
+---
+```
+
+1. Enable **Suggest**. Under **Suggest → Manage → Templates**, set **Main** to `{{author}} — {{title}}`. You can leave **Alias** off.
+2. Press **Ctrl/Cmd+O**, type **Le Guin — A Wizard of Earthsea**, and press **Enter** to open `books/0042.md`. Searching for **0042** also finds the note.
+3. Change the note’s `title` to `The Tombs of Atuan`. The next search finds the same file under **Le Guin — The Tombs of Atuan**.
+
+To try a fallback with the same note, set **Main** to `display_title` and **Fallback** to `{{author}} — {{title}}`. With no `display_title` property, Quick Switcher finds the title built from the author and title. [Quick Switcher screenshots](./Features.md#quick-switcher)

@@ -7,6 +7,7 @@ import SI from "@config/inversify.types";
 import FeatureService from "@src/Feature/FeatureService";
 import { ResolverInterface } from "@src/Resolver/Interfaces";
 import { FeatureConfig } from "@src/Feature/Types";
+import QuickSwitcherSearch from "./QuickSwitcherSearch";
 type Newable<T = unknown> = interfaces.Newable<T>;
 
 @injectable()
@@ -16,6 +17,7 @@ export default class SuggestFeature extends AbstractFeature<Feature> {
     private addReplacer: FunctionReplacer<Chooser, "addSuggestion", SuggestFeature> = null;
     private state = false;
     private resolver: ResolverInterface;
+    private quickSwitcher: ReturnType<QuickSwitcherSearch["createReplacer"]>;
 
     constructor(
         @inject(SI["newable:obsidian:chooser"])
@@ -24,10 +26,13 @@ export default class SuggestFeature extends AbstractFeature<Feature> {
         service: FeatureService,
         @inject(SI["feature:config"])
         @named(Feature.Suggest)
-        private config: FeatureConfig<Feature.Suggest>
+        private config: FeatureConfig<Feature.Suggest>,
+        @inject(SI["obsidian:app"])
+        app: AppExt
     ) {
         super();
         this.resolver = service.createResolver(this.getId());
+        this.quickSwitcher = new QuickSwitcherSearch(app, this.resolver).createReplacer();
         this.createChooserReplacer(chooser);
     }
 
@@ -46,10 +51,12 @@ export default class SuggestFeature extends AbstractFeature<Feature> {
         this.replacer?.enable();
         this.renderReplacer?.enable();
         this.addReplacer?.enable();
+        this.quickSwitcher?.enable();
         this.state = true;
     }
 
     public disable(): void {
+        this.quickSwitcher?.disable();
         this.replacer?.disable();
         this.renderReplacer?.disable();
         this.addReplacer?.disable();
