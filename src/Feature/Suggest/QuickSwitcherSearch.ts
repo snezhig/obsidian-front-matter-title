@@ -11,10 +11,7 @@ import { ResolverInterface } from "@src/Resolver/Interfaces";
 import FunctionReplacer from "@src/Utils/FunctionReplacer";
 
 export default class QuickSwitcherSearch {
-    constructor(
-        private app: AppExt,
-        private resolver: ResolverInterface
-    ) {}
+    constructor(private app: AppExt, private resolver: ResolverInterface) {}
 
     createReplacer() {
         const modal = this.app.internalPlugins.getPluginById?.("switcher")?.instance?.QuickSwitcherModal;

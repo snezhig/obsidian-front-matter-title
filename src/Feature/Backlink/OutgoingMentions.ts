@@ -4,10 +4,7 @@ import { ResolverInterface } from "@src/Resolver/Interfaces";
 export default class OutgoingMentions {
     private observer: MutationObserver;
 
-    constructor(
-        private pane: OutgoingLink,
-        private resolver: ResolverInterface
-    ) {
+    constructor(private pane: OutgoingLink, private resolver: ResolverInterface) {
         const container = pane.unlinkedDom.el;
         this.observer = new MutationObserver(records => {
             if (
