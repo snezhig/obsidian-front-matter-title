@@ -85,6 +85,9 @@ describe("Front Matter Title — sidebar tab tooltips (#298)", function () {
 
             const panelTab = await browser.$(`.mod-right-split .workspace-tab-header[data-type="${viewType}"]`);
             await panelTab.waitForStable();
+            // Obsidian 1.15.1 ignores hover until it has seen two mouse pointer moves.
+            // Move within the note tab before entering the sidebar, even in a fresh session.
+            await noteTab.moveTo({ xOffset: -4 });
             await noteTab.moveTo();
             await panelTab.moveTo();
             await expect(browser.$(".tooltip")).toHaveText(label);
