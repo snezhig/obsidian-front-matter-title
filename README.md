@@ -14,6 +14,7 @@ If your notes are named like timestamps (`202208251731.md`), random IDs, or any 
 You choose where the title is shown — turn each one on or off in settings:
 
 - **File explorer**, **Search**, **Quick switcher / suggestions**, **Bookmarks** and **Backlinks** — see titles instead of filenames while you navigate.
+- **Explorer folders** can show the title from an index note such as `index.md`. [Folder titles from index notes](./docs/Features.md#folder-titles-from-index-notes)
 - **Tabs**, **note header**, **inline title** and the **window frame** — see the title while you read and write.
 - **Graph** and **Canvas** — nodes and cards show titles too.
 - **Links** — optionally rewrite `[[202208251731]]` link text to the note's title.

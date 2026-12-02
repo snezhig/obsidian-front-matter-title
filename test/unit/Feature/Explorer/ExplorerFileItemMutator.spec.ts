@@ -1,4 +1,4 @@
-import { TFileExplorerItem } from "obsidian";
+import { TFile, TFileExplorerItem, TFolder, Vault } from "obsidian";
 import { mockDeep, MockProxy, mock } from "jest-mock-extended";
 import { ExplorerFileItemMutator } from "@src/Feature/Explorer/ExplorerFileItemMutator";
 import { ResolverInterface } from "@src/Resolver/Interfaces";
@@ -11,6 +11,7 @@ describe("ExplorerFileItemMutator", () => {
 
     beforeEach(() => {
         mockItem = mock<TFileExplorerItem>();
+        mockItem.file = new TFile();
         mockItem.innerEl = mock<HTMLDivElement>();
         itemProto = {
             startRename: jest.fn(),
@@ -38,6 +39,34 @@ describe("ExplorerFileItemMutator", () => {
         expect(mockResolver.resolve).toHaveBeenCalledWith(path);
         expect(itemProto.updateTitle).toHaveBeenCalled();
         expect(mockItem.innerEl.setText).toHaveBeenCalledWith(title);
+    });
+
+    it("restores the native folder name when the index disappears or its template resolves to nothing", () => {
+        const folder = Object.assign(new TFolder(), {
+            path: "projects/p042",
+            name: "p042",
+            isRoot: () => false,
+            vault: mock<Vault>(),
+        });
+        const note = Object.assign(new TFile(), { path: "projects/p042/index.md" });
+        mockItem.file = folder;
+        itemProto.updateTitle = () => mockItem.innerEl.setText(folder.name);
+        mutator = new ExplorerFileItemMutator(mockItem, mockResolver, "index.md");
+        folder.vault.getFileByPath.mockReturnValue(note);
+        mockResolver.resolve.mockReturnValue("Миграция биллинга");
+        mockItem.updateTitle();
+        expect(mockResolver.resolve).toHaveBeenCalledWith(note.path);
+        expect(mockItem.innerEl.setText).toHaveBeenLastCalledWith("Миграция биллинга");
+
+        mockResolver.resolve.mockReturnValue(null);
+        mockItem.updateTitle();
+        expect(mockItem.innerEl.setText).toHaveBeenLastCalledWith("p042");
+
+        folder.vault.getFileByPath.mockReturnValue(null);
+        mockResolver.resolve.mockClear();
+        mockItem.updateTitle();
+        expect(mockResolver.resolve).not.toHaveBeenCalled();
+        expect(mockItem.innerEl.setText).toHaveBeenLastCalledWith("p042");
     });
 
     it("should override startRename method", () => {

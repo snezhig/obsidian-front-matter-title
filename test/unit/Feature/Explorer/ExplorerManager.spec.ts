@@ -1,5 +1,6 @@
+import { SettingsFeature } from "@src/Settings/SettingsType";
 import { mock, mockDeep, mockReset } from "jest-mock-extended";
-import { TFile, TFileExplorerItem, TFileExplorerLeaf, TFileExplorerView, WorkspaceLeafExt } from "obsidian";
+import { TFile, TFileExplorerItem, TFileExplorerLeaf, TFileExplorerView, TFolder } from "obsidian";
 import ObsidianFacade from "@src/Obsidian/ObsidianFacade";
 import { ExplorerFileItemMutator } from "@src/Feature/Explorer/ExplorerFileItemMutator";
 import ExplorerManager from "../../../../src/Feature/Explorer/ExplorerManager";
@@ -36,7 +37,14 @@ describe("ExplorerManager", () => {
         facadeMock.isInternalPluginEnabled.mockImplementation((id: string) => Plugins.FileExplorer === id);
         explorerSortMock = mock<ExplorerSort>();
         sortFactoryMock = jest.fn().mockReturnValue(explorerSortMock);
-        explorerManager = new ExplorerManager(facadeMock, factory, sortFactoryMock, dispatcherMock, loggerMock);
+        explorerManager = new ExplorerManager(
+            facadeMock,
+            factory,
+            sortFactoryMock,
+            dispatcherMock,
+            loggerMock,
+            mock<SettingsFeature["explorer"]>({ folderTitles: false, indexNoteName: "index.md" })
+        );
         explorerManager.setResolver(resolver);
     });
 
@@ -59,7 +67,7 @@ describe("ExplorerManager", () => {
 
         explorerManager.enable();
 
-        expect(explorerSortMock.start).toHaveBeenCalledWith(visible.view);
+        expect(explorerSortMock.start).toHaveBeenCalledWith(visible.view, null);
     });
 
     it("should stop the explorer feature", () => {
@@ -87,7 +95,7 @@ describe("ExplorerManager", () => {
         explorerManager.enable();
         await explorerManager.refresh();
 
-        expect(factory).toHaveBeenCalledWith(fileItemMock, resolver);
+        expect(factory).toHaveBeenCalledWith(fileItemMock, resolver, null);
         expect(fileItemMock.updateTitle).toHaveBeenCalled();
         expect(explorerLeafMock.isVisible).toHaveBeenCalled();
     });
@@ -109,10 +117,35 @@ describe("ExplorerManager", () => {
         const result = await explorerManager.update(path);
 
         expect(result).toBe(true);
-        expect(factory).toHaveBeenCalledWith(fileItemMOck, resolver);
+        expect(factory).toHaveBeenCalledWith(fileItemMOck, resolver, null);
         expect(fileItemMOck.updateTitle).toHaveBeenCalled();
         expect(secondFileItemMOck.updateTitle).not.toHaveBeenCalled();
         expect(explorerLeafMock.isVisible).toHaveBeenCalled();
+    });
+
+    it("updates the parent of an index note even when the note has no Explorer item", async () => {
+        explorerManager = new ExplorerManager(
+            facadeMock,
+            factory,
+            sortFactoryMock,
+            dispatcherMock,
+            loggerMock,
+            mock<SettingsFeature["explorer"]>({ folderTitles: true, indexNoteName: "overview.md" })
+        );
+        explorerManager.setResolver(resolver);
+        const folder = mock<TFileExplorerItem>({ file: Object.assign(new TFolder(), { isRoot: () => false }) });
+        const view = mock<TFileExplorerView>();
+        view.fileItems = { "projects/p042": folder };
+        const leaf = mock<TFileExplorerLeaf>();
+        leaf.view = view;
+        leaf.isVisible.mockReturnValue(true);
+        facadeMock.getLeavesOfType.mockReturnValue([leaf]);
+        explorerManager.enable();
+
+        expect(await explorerManager.update("projects/p042/index.md")).toBe(false);
+        expect(folder.updateTitle).not.toHaveBeenCalled();
+        expect(await explorerManager.update("projects/p042/overview.md")).toBe(true);
+        expect(folder.updateTitle).toHaveBeenCalledTimes(1);
     });
 
     it("doUpdate should handle an undefined file item", async () => {

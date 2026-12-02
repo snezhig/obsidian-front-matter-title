@@ -100,3 +100,21 @@ Any string in you template will be used like a single key
 
 If you want to use some values for title you can use `{{ }}` to make plugin use each value inside ``{{ }}`` as an
 individual key. Side spaces inside brackets `{{ foo }}` will be kept, if the value of `foo` key is not empty
+
+## Folder title examples
+
+Suppose your project notes are called `overview.md`. Enable **Folder titles from index notes** in **Explorer → Manage** and set **Index note filename** to `overview.md`. Save this note as `projects/p042/overview.md`.
+
+```markdown
+---
+owner: Finance
+---
+# Billing migration
+```
+
+| Explorer **Main** template | Folder label | How it gets the title |
+|---|---|---|
+| `title\|#h1` | Billing migration | The note has no `title` property, so Explorer uses its first level-one heading. |
+| `{{owner}} — {{title\|#h1}}` | Finance — Billing migration | Combines the `owner` property with the heading. |
+
+Add `title: Billing rollout` to the frontmatter and the same templates display **Billing rollout** and **Finance — Billing rollout**, respectively.

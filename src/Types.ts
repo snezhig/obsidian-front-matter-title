@@ -8,6 +8,7 @@ import { Events } from "../modules/api-provider/src";
 
 export type AppEvents = {
     "migrator:migrated": { from: string; to: string };
+    "file:delete": { path: string };
     "file:rename": { old: string; actual: string };
     "file:modify": TAbstractFile;
     "metadata:cache:changed": { path: string; cache: CachedMetadata };

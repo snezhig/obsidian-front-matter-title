@@ -165,6 +165,9 @@ export default class MetaTitlePlugin extends Plugin implements PluginInterface {
                 )
             );
             this.registerEvent(
+                this.app.vault.on("delete", ({ path }) => this.dispatcher.dispatch("file:delete", new Event({ path })))
+            );
+            this.registerEvent(
                 // after workspace.onLayoutReady, "create" is only called for new files.
                 // (it's called for *all* files on startup, before layout is ready.)
                 this.app.vault.on("create", ({ path }) => this.mc.update(path).catch(console.error))

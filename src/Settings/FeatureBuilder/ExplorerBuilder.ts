@@ -11,6 +11,24 @@ export default class ExplorerBuilder extends AbstractBuilder<Feature.Explorer> {
     protected onModalShow(modal: Modal) {
         const el = modal.contentEl;
         this.buildSort(el);
+        new Setting(el)
+            .setName(t("feature.explorer.folderTitles.name"))
+            .setDesc(t("feature.explorer.folderTitles.desc"))
+            .addToggle(toggle =>
+                toggle.setValue(this.config.folderTitles).onChange(enabled => {
+                    this.config.folderTitles = enabled;
+                    this.dispatchChanges();
+                })
+            );
+        new Setting(el)
+            .setName(t("feature.explorer.indexNoteName.name"))
+            .setDesc(t("feature.explorer.indexNoteName.desc"))
+            .addText(input =>
+                input.setValue(this.config.indexNoteName).onChange(name => {
+                    this.config.indexNoteName = name.trim();
+                    this.dispatchChanges();
+                })
+            );
         this.buildTemplates(el);
     }
 

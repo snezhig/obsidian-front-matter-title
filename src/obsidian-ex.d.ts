@@ -16,6 +16,7 @@ declare module "obsidian" {
 
     export interface TFileExplorerItem {
         file: TFile | TFolder;
+        view: TFileExplorerView;
         /**
          * @deprecated After Obsidian 1.2.0, use `selfEl` instead.
          */
@@ -56,6 +57,7 @@ declare module "obsidian" {
         fileItems: {
             [K: string]: TFileExplorerItem;
         };
+        fileBeingRenamed: TFile | TFolder | null;
         sortOrder: string;
         requestSort: () => void;
 

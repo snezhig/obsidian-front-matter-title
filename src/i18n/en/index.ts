@@ -38,6 +38,14 @@ const en = {
         [Feature.Explorer]: {
             name: "Explorer",
             desc: "Replace shown titles in the file explorer",
+            folderTitles: {
+                name: "Folder titles from index notes",
+                desc: "Use the Explorer templates to display the index note’s title on its folder.",
+            },
+            indexNoteName: {
+                name: "Index note filename",
+                desc: "Enter the Markdown filename to look for directly inside each folder, including the .md extension.",
+            },
             sort: {
                 name: "Sort",
                 desc: "Sort files in explorer by titles from Explorer feature",

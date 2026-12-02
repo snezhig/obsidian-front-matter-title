@@ -22,9 +22,39 @@ The most common feature to enable first.
 |:---------------------------:|:--------------------------:|
 | ![](img/Explorer%20Off.png) | ![](img/Explorer%20On.png) |
 
+#### Folder titles from index notes
+
+Explorer can label a folder using the title of a note inside it. For example, the folder `projects/p042` can appear as **Billing migration**.
+
+1. In **Settings → Front Matter Title**, enable **Explorer** and open **Manage**.
+2. Turn on **Folder titles from index notes**. This option is off by default.
+3. Set **Index note filename** to the Markdown filename you use, including `.md`, and close settings. The default is `index.md`. Explorer looks directly inside each folder for that file.
+
+![Explorer Manage with Folder titles from index notes enabled and Index note filename set to index.md](img/ExplorerFolderTitles%20Manage.png)
+
+With the default Explorer template (`title`), put this frontmatter in `projects/p042/index.md`.
+
+```yaml
+---
+title: Billing migration
+---
+```
+
+The selected note appears as **Billing migration** in both screenshots because Explorer also uses `title` for notes. Its file on disk is `projects/p042/index.md`. Watch the folder row directly above it change from **p042** to **Billing migration**.
+
+| Folder titles off | Folder titles on |
+|---|---|
+| ![Folder p042 above the selected note. The caption shows projects/p042/index.md with title set to Billing migration.](img/ExplorerFolderTitles%20Off.png) | ![Folder Billing migration above the same selected note. Its path and title match the first screenshot.](img/ExplorerFolderTitles%20On.png) |
+
+Choose **Rename** on the folder and the editable name is `p042`.
+
+The open Explorer updates when you create or edit the index note. Moving it to another folder updates both labels. Renaming `index.md` to `archive.md` or deleting it brings back **p042**. Explorer also shows **p042** when neither template produces a title or when you turn off folder titles.
+
+Folder labels use the same **Main** and **Fallback** templates as notes in Explorer. See the [heading and custom template examples](./TemplateExamples.md#folder-title-examples).
+
 #### Explorer → Sort
 
-When **Explorer** is on, you can also toggle **Sort** (click **Manage** on the Explorer feature). The explorer then sorts files by their displayed title instead of by filename — so the order matches what you actually read.
+Enable **Sort** in **Explorer → Manage** to sort folders and files by their displayed titles in either alphabetical direction. Folders appear before files. With **Sort** off, Obsidian controls the order. The creation-time and modification-time modes always use Obsidian's sorting.
 
 |            Sort off             |            Sort on             |
 |:-------------------------------:|:------------------------------:|

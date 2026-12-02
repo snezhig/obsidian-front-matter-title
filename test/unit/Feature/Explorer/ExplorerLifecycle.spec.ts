@@ -1,3 +1,4 @@
+import { SettingsFeature } from "@src/Settings/SettingsType";
 import { mock, MockProxy } from "jest-mock-extended";
 import { TFile, TFileExplorerItem, TFileExplorerView, WorkspaceLeafExt } from "obsidian";
 import ExplorerManager from "@src/Feature/Explorer/ExplorerManager";
@@ -66,7 +67,14 @@ describe("Explorer layout and tree rebuilds (#294)", () => {
         facade.isInternalPluginEnabled.mockReturnValue(true);
         facade.getLeavesOfType.mockReturnValue([leaf(view)]);
         factory = jest.fn(() => mock<ExplorerFileItemMutator>());
-        manager = new ExplorerManager(facade, factory, () => sort, dispatcher, mock<LoggerInterface>());
+        manager = new ExplorerManager(
+            facade,
+            factory,
+            () => sort,
+            dispatcher,
+            mock<LoggerInterface>(),
+            mock<SettingsFeature["explorer"]>({ folderTitles: false, indexNoteName: "index.md" })
+        );
         resolver = mock<ResolverInterface>();
         manager.setResolver(resolver);
         manager.enable();
@@ -86,7 +94,7 @@ describe("Explorer layout and tree rebuilds (#294)", () => {
         mutations([{ addedNodes: [{ nodeType: 1, matches: () => true }] }] as any, null);
         await jest.runAllTimersAsync();
 
-        expect(factory).toHaveBeenCalledWith(replacement, resolver);
+        expect(factory).toHaveBeenCalledWith(replacement, resolver, null);
         expect(replacement.updateTitle).toHaveBeenCalledTimes(1);
     });
 
@@ -116,8 +124,8 @@ describe("Explorer layout and tree rebuilds (#294)", () => {
         expect(previousMutator.destroy).toHaveBeenCalledTimes(1);
         expect(observer.disconnect).toHaveBeenCalled();
         expect(sort.stop).toHaveBeenCalled();
-        expect(sort.start).toHaveBeenLastCalledWith(replacement);
-        expect(factory).toHaveBeenCalledWith(replacement.fileItems["note.md"], resolver);
+        expect(sort.start).toHaveBeenLastCalledWith(replacement, null);
+        expect(factory).toHaveBeenCalledWith(replacement.fileItems["note.md"], resolver, null);
     });
 
     it("waits while the view is absent and reapplies titles when it returns", async () => {
@@ -130,7 +138,7 @@ describe("Explorer layout and tree rebuilds (#294)", () => {
         facade.getLeavesOfType.mockReturnValue([leaf(replacement)]);
         callbacks["active:leaf:change"]();
         await jest.runAllTimersAsync();
-        expect(factory).toHaveBeenCalledWith(replacement.fileItems["note.md"], resolver);
+        expect(factory).toHaveBeenCalledWith(replacement.fileItems["note.md"], resolver, null);
     });
 
     it("cancels queued refreshes and disconnects subscriptions when disabled", async () => {

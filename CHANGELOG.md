@@ -8,6 +8,10 @@ At release time, rename `## Unreleased` to the version being released.
 
 ## Unreleased
 
+### Added
+
+- Explorer can show a folder's title from its index note. Choose the note's filename in Explorer → Manage.
+
 ### Fixed
 
 - With the Backlink feature enabled, Unlinked mentions now show the configured title
