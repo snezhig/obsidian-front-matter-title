@@ -6,6 +6,21 @@ compare link. Headings must be `## X.Y.Z` (the version, no `v`) so CI can find t
 
 At release time, rename `## Unreleased` to the version being released.
 
+## 4.4.0
+
+### Added
+
+- Explorer can show a folder's title from its index note. Choose the note's filename in Explorer → Manage.
+- Dragging a note from the file explorer into the editor now uses its Suggest title when “Add title to inserted links” is on.
+- Quick Switcher can find notes by their Suggest title, even when Alias is off.
+
+### Fixed
+
+- With the Backlink feature enabled, Unlinked mentions now show the configured title
+  of the source note in Backlinks and of each possible destination in Outgoing links (#284).
+- Hovering over the Outline, Backlinks, or Outgoing links tab now shows the panel name
+  when the Tabs feature is enabled (#298).
+
 ## 4.3.0
 
 ### Added

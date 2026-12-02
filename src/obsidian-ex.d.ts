@@ -3,7 +3,13 @@ import { Events, MarkdownView, MetadataCache, Plugin, TFile, TFolder, View, Work
 
 declare module "obsidian" {
     export class AppExt extends App {
+        dragManager?: {
+            draggable?: { type: string; file?: TFile | TFolder };
+        };
         internalPlugins: {
+            getPluginById(
+                id: "switcher"
+            ): { instance: { QuickSwitcherModal?: { prototype: QuickSwitcherModal } } } | null;
             getEnabledPluginById: (id: string) => Plugin | null;
         };
 
@@ -16,6 +22,7 @@ declare module "obsidian" {
 
     export interface TFileExplorerItem {
         file: TFile | TFolder;
+        view: TFileExplorerView;
         /**
          * @deprecated After Obsidian 1.2.0, use `selfEl` instead.
          */
@@ -56,6 +63,7 @@ declare module "obsidian" {
         fileItems: {
             [K: string]: TFileExplorerItem;
         };
+        fileBeingRenamed: TFile | TFolder | null;
         sortOrder: string;
         requestSort: () => void;
 
@@ -130,6 +138,22 @@ declare module "obsidian" {
         unlinkedDom: SearchDOM;
     }
 
+    export interface OutgoingLinkViewExt extends View {
+        outgoingLink: OutgoingLink;
+    }
+
+    export interface OutgoingLink {
+        unlinkedDom: {
+            el: HTMLElement;
+            resultDomLookup: Map<TFile, { vChildren: { children: OutgoingMatch[] } }>;
+        };
+        unlinkedDomInfo: WeakMap<OutgoingMatch, { files: TFile[] }>;
+    }
+
+    interface OutgoingMatch {
+        el: HTMLElement;
+    }
+
     export abstract class Chooser {
         setSuggestions(e: any): any;
         renderSuggestions(): void;
@@ -144,6 +168,13 @@ declare module "obsidian" {
         file: TFile;
         type: "alias" | "file";
         alias?: string;
+    }
+
+    export type QuickSwitcherSuggestion = SearchResultContainer &
+        (SuggestModalChooserFileItem | { type: "unresolved" | "bookmark" });
+
+    export interface QuickSwitcherModal {
+        getSuggestions(query: string): QuickSwitcherSuggestion[] | Promise<QuickSwitcherSuggestion[]>;
     }
 
     export interface SearchDOM {
@@ -164,6 +195,7 @@ declare module "obsidian" {
     }
 
     export abstract class MetadataCacheExt extends MetadataCache {
+        isUserIgnored(path: string): boolean;
         getCachedFiles(): string[];
     }
 

@@ -16,6 +16,7 @@ const IMG = path.resolve("docs/img");
 const NAMES = [
     "Explorer Off.png", "Explorer On.png",
     "ExplorerSort Off.png", "ExplorerSort On.png",
+    "ExplorerFolderTitles Off.png", "ExplorerFolderTitles On.png", "ExplorerFolderTitles Manage.png",
     "Search Off.png", "Search On.png",
     "Suggest Off 1.png", "Suggest On 1.png",
     "BookmarksOff.png", "BookmarksOn.png",

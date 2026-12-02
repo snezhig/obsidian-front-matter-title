@@ -1,4 +1,4 @@
-import { TFile, TFileExplorerItem, TFileExplorerView, WorkspaceLeafExt } from "obsidian";
+import { TFile, TFileExplorerItem, TFileExplorerView, TFolder, WorkspaceLeafExt } from "obsidian";
 import { Feature, Leaves, Plugins } from "@src/Enum";
 import { inject, injectable, named } from "inversify";
 import SI from "@config/inversify.types";
@@ -13,6 +13,7 @@ import { AppEvents } from "@src/Types";
 import LoggerInterface from "@src/Components/Debug/LoggerInterface";
 import ListenerRef from "@src/Components/EventDispatcher/Interfaces/ListenerRef";
 import Event from "@src/Components/EventDispatcher/Event";
+import { SettingsFeature } from "@src/Settings/SettingsType";
 
 @injectable()
 export default class ExplorerManager extends AbstractManager {
@@ -23,23 +24,33 @@ export default class ExplorerManager extends AbstractManager {
     private refs: ListenerRef<keyof AppEvents>[] = [];
     private observer: MutationObserver = null;
     private refreshTimer: number = null;
+    private readonly indexNoteName: string | null;
     private treeChanged = false;
 
     constructor(
         @inject(SI["facade:obsidian"])
         private facade: ObsidianFacade,
         @inject(SI["feature:explorer:file_mutator:factory"])
-        private factory: (item: TFileExplorerItem, resolver: ResolverInterface) => ExplorerFileItemMutator,
+        private factory: (
+            item: TFileExplorerItem,
+            resolver: ResolverInterface,
+            indexNoteName: string | null
+        ) => ExplorerFileItemMutator,
         @inject(SI["factory:feature:explorer:sort"])
         sortFactory: () => ExplorerSort | null,
         @inject(SI["event:dispatcher"])
         private dispatcher: EventDispatcherInterface<AppEvents>,
         @inject(SI["logger"])
         @named(Feature.Explorer)
-        private logger: LoggerInterface
+        private logger: LoggerInterface,
+        @inject(SI["feature:config"])
+        @named(Feature.Explorer)
+        config: SettingsFeature[Feature.Explorer]
     ) {
         super();
         this.sort = sortFactory();
+        const name = config.indexNoteName?.trim() ?? "";
+        this.indexNoteName = config.folderTitles && /^[^/\\]+\.md$/i.test(name) ? name : null;
     }
 
     static getId(): Feature {
@@ -85,17 +96,34 @@ export default class ExplorerManager extends AbstractManager {
             this.dispatcher.addListener({ name: "layout:change", cb: () => this.queueRefresh() }),
             this.dispatcher.addListener({ name: "active:leaf:change", cb: () => this.queueRefresh() }),
         ];
+        if (this.indexNoteName) {
+            this.refs.push(
+                this.dispatcher.addListener({ name: "file:delete", cb: e => this.updateIndexParents([e.get().path]) }),
+                this.dispatcher.addListener({
+                    name: "file:rename",
+                    cb: e => this.updateIndexParents([e.get().old, e.get().actual]),
+                })
+            );
+        }
         this.getExplorerView();
     }
 
     protected async doRefresh(): Promise<{ [p: string]: boolean }> {
-        return this.updateInternal(Object.values(this.getExplorerFileItems()));
+        Object.values(this.getExplorerFileItems()).forEach(item => this.updateItem(item));
+        return {};
     }
 
     protected async doUpdate(path: string): Promise<boolean> {
-        const item = this.getExplorerFileItems()[path];
-        await this.updateInternal(item ? [item] : []);
-        return !!item;
+        const items = this.getExplorerFileItems();
+        const item = items[path];
+        if (item) {
+            this.updateItem(item);
+        }
+        const parent = this.getIndexParent(path, items);
+        if (parent) {
+            this.updateItem(parent);
+        }
+        return !!(item || parent);
     }
 
     private getExplorerView(): TFileExplorerView | null {
@@ -113,7 +141,7 @@ export default class ExplorerManager extends AbstractManager {
         this.explorerView = view;
         this.setState(view ? State.Enabled : State.WaitForActiveLeaf);
         if (view) {
-            this.sort?.start(view);
+            this.sort?.start(view, this.indexNoteName);
             this.observeTree(view);
         }
         return view;
@@ -179,17 +207,33 @@ export default class ExplorerManager extends AbstractManager {
         return this.getExplorerView()?.fileItems ?? {};
     }
 
-    private async updateInternal(items: TFileExplorerItem[]): Promise<{ [k: string]: boolean }> {
-        for (const i of items) {
-            if (!(i.file instanceof TFile)) {
-                continue;
-            }
-            if (!this.modified.has(i)) {
-                this.modified.set(i, this.factory(i, this.resolver));
-            }
-            i.updateTitle();
+    private getIndexParent(path: string, items: TFileExplorerView["fileItems"]): TFileExplorerItem | undefined {
+        const slash = path.lastIndexOf("/");
+        if (slash >= 0 && path.slice(slash + 1) === this.indexNoteName) {
+            return items[path.slice(0, slash)];
         }
-        return {};
+    }
+
+    private updateIndexParents(paths: string[]): void {
+        const items = this.getExplorerFileItems();
+        const parents = paths.map(path => this.getIndexParent(path, items)).filter(Boolean);
+        if (parents.length) {
+            new Set(parents).forEach(item => this.updateItem(item));
+            if (this.sort) {
+                this.explorerView.requestSort();
+            }
+        }
+    }
+
+    private updateItem(item: TFileExplorerItem): void {
+        const showFolderTitle = this.indexNoteName && item.file instanceof TFolder && !item.file.isRoot();
+        if (!(item.file instanceof TFile) && !showFolderTitle) {
+            return;
+        }
+        if (!this.modified.has(item)) {
+            this.modified.set(item, this.factory(item, this.resolver, this.indexNoteName));
+        }
+        item.updateTitle();
     }
 
     private restoreTitles(): void {

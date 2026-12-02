@@ -22,6 +22,7 @@ export default class ResolverCachedProxy implements ResolverDynamicInterface {
     ) {
         dispatcher.addListener({ name: "resolver:clear", cb: () => this.cache.clear(), sort: 0 });
         dispatcher.addListener({ name: "metadata:cache:changed", cb: e => this.handleDelete(e.get().path), sort: 0 });
+        dispatcher.addListener({ name: "file:delete", cb: e => this.cache.delete(e.get().path), sort: 0 });
         dispatcher.addListener({
             name: "file:rename",
             cb: e => {

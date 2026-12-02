@@ -7,7 +7,7 @@ import { NoteLinkStrategy } from "@src/Feature/NoteLink/NoteLinkTypes";
 type SettingsFeatureSpecific = {
     [Feature.Alias]: { strategy: AliasStrategyType; validator: AliasValidatorType };
     [Feature.NoteLink]: { approval: boolean; strategy: NoteLinkStrategy };
-    [Feature.Explorer]: { sort: boolean };
+    [Feature.Explorer]: { sort: boolean; folderTitles: boolean; indexNoteName: string };
     [Feature.Suggest]: { insertAlias: boolean };
 };
 export type SettingsFeatureCommon = { enabled: boolean; templates: TemplateValue };

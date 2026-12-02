@@ -38,6 +38,14 @@ const en = {
         [Feature.Explorer]: {
             name: "Explorer",
             desc: "Replace shown titles in the file explorer",
+            folderTitles: {
+                name: "Folder titles from index notes",
+                desc: "Use the Explorer templates to display the index note’s title on its folder.",
+            },
+            indexNoteName: {
+                name: "Index note filename",
+                desc: "Enter the Markdown filename to look for directly inside each folder, including the .md extension.",
+            },
             sort: {
                 name: "Sort",
                 desc: "Sort files in explorer by titles from Explorer feature",
@@ -64,7 +72,7 @@ const en = {
             desc: "Replace shown titles in suggest modals",
             insertAlias: {
                 name: "Add title to inserted links",
-                desc: "Use the displayed title as the alias when choosing a file suggestion. Turn off to keep Obsidian's normal link text. Note Link can still rewrite links separately.",
+                desc: "Use the displayed title as the link text when choosing a file suggestion or dragging a note into the editor. Note Link can still rewrite links separately.",
             },
         },
         [Feature.Tab]: {

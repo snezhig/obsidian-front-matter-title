@@ -12,10 +12,12 @@ import ListenerRef from "@src/Components/EventDispatcher/Interfaces/ListenerRef"
 import { ResolverInterface } from "@src/Resolver/Interfaces";
 import FeatureService from "../FeatureService";
 import { FunctionReplacerFactory } from "@config/inversify.factory.types";
+import { resolveExplorerTitle } from "./resolveExplorerTitle";
 
 @injectable()
 export default class ExplorerSort {
     private view: TFileExplorerView;
+    private indexNoteName: string | null;
     private started = false;
     private replacer: FunctionReplacer<TFileExplorerView, "getSortedFolderItems", ExplorerSort> | null;
     private readonly cb: (e: { id: string; result?: boolean }) => void;
@@ -50,10 +52,11 @@ export default class ExplorerSort {
         };
     }
 
-    public start(view: TFileExplorerView = null): void {
+    public start(view: TFileExplorerView = null, indexNoteName: string | null = null): void {
         if (this.isStarted()) {
             return;
         }
+        this.indexNoteName = indexNoteName;
         if (view) {
             this.view = view;
         }
@@ -172,8 +175,8 @@ export default class ExplorerSort {
             } else if (!i && r) {
                 k = 1;
             } else {
-                const at = i ? a.name : this.resolver.resolve(a.path) ?? a.name;
-                const bt = r ? b.name : this.resolver.resolve(b.path) ?? b.name;
+                const at = resolveExplorerTitle(a, this.resolver, this.indexNoteName) ?? a.name;
+                const bt = resolveExplorerTitle(b, this.resolver, this.indexNoteName) ?? b.name;
                 k = at.localeCompare(bt);
                 k = this.isAsc(sortOrder) ? k : -k;
             }

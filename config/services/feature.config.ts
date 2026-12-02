@@ -116,7 +116,8 @@ export default (container: Container) => {
     container
         .bind(SI["feature:explorer:file_mutator:factory"])
         .toFunction(
-            (item: TFileExplorerItem, resolver: ResolverInterface) => new ExplorerFileItemMutator(item, resolver)
+            (item: TFileExplorerItem, resolver: ResolverInterface, indexNoteName: string | null) =>
+                new ExplorerFileItemMutator(item, resolver, indexNoteName)
         );
     container.bind(SI["feature:explorer:sort"]).to(ExplorerSort);
     container.bind(SI["factory:feature:explorer:sort"]).toFunction(() => {

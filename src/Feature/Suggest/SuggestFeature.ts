@@ -1,12 +1,13 @@
 import { Feature } from "@src/Enum";
 import FunctionReplacer from "@src/Utils/FunctionReplacer";
-import { Chooser, SuggestModalChooserFileItem } from "obsidian";
+import { AppExt, Chooser, MarkdownFileInfo, SuggestModalChooserFileItem, TFile } from "obsidian";
 import AbstractFeature from "../AbstractFeature";
 import { inject, injectable, named, type interfaces } from "inversify";
 import SI from "@config/inversify.types";
 import FeatureService from "@src/Feature/FeatureService";
 import { ResolverInterface } from "@src/Resolver/Interfaces";
 import { FeatureConfig } from "@src/Feature/Types";
+import QuickSwitcherSearch from "./QuickSwitcherSearch";
 type Newable<T = unknown> = interfaces.Newable<T>;
 
 @injectable()
@@ -16,6 +17,7 @@ export default class SuggestFeature extends AbstractFeature<Feature> {
     private addReplacer: FunctionReplacer<Chooser, "addSuggestion", SuggestFeature> = null;
     private state = false;
     private resolver: ResolverInterface;
+    private quickSwitcher: ReturnType<QuickSwitcherSearch["createReplacer"]>;
 
     constructor(
         @inject(SI["newable:obsidian:chooser"])
@@ -24,10 +26,13 @@ export default class SuggestFeature extends AbstractFeature<Feature> {
         service: FeatureService,
         @inject(SI["feature:config"])
         @named(Feature.Suggest)
-        private config: FeatureConfig<Feature.Suggest>
+        private config: FeatureConfig<Feature.Suggest>,
+        @inject(SI["obsidian:app"])
+        app: AppExt
     ) {
         super();
         this.resolver = service.createResolver(this.getId());
+        this.quickSwitcher = new QuickSwitcherSearch(app, this.resolver).createReplacer();
         this.createChooserReplacer(chooser);
     }
 
@@ -46,10 +51,12 @@ export default class SuggestFeature extends AbstractFeature<Feature> {
         this.replacer?.enable();
         this.renderReplacer?.enable();
         this.addReplacer?.enable();
+        this.quickSwitcher?.enable();
         this.state = true;
     }
 
     public disable(): void {
+        this.quickSwitcher?.disable();
         this.replacer?.disable();
         this.renderReplacer?.disable();
         this.addReplacer?.disable();
@@ -58,6 +65,18 @@ export default class SuggestFeature extends AbstractFeature<Feature> {
 
     getId(): Feature {
         return SuggestFeature.getId();
+    }
+
+    getDroppedLink(info: MarkdownFileInfo | undefined): string | null {
+        if (!this.state || this.config.insertAlias === false || !info?.file) {
+            return null;
+        }
+        const dragged = (info.app as AppExt).dragManager?.draggable;
+        if (dragged?.type !== "file" || !(dragged.file instanceof TFile) || dragged.file.extension !== "md") {
+            return null;
+        }
+        const title = this.resolver.resolve(dragged.file.path);
+        return title ? info.app.fileManager.generateMarkdownLink(dragged.file, info.file.path, undefined, title) : null;
     }
 
     private createChooserReplacer(chooser: Newable<Chooser>): void {

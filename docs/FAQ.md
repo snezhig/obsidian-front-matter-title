@@ -2,7 +2,7 @@
 
 ### Does the plugin rename or edit my files?
 
-No. By default it only changes what Obsidian **displays** — your filenames and file contents stay untouched. The two exceptions are opt‑in and clearly marked: the [Alias](./Features.md#alias) feature modifies the metadata **cache** (not the file), and the [Note Link](./Features/NoteLink.md) feature rewrites `[[link]]` text **inside your notes**.
+Displaying a title or finding it in Quick Switcher keeps the original filename and file contents. **Suggest** searches computed titles in memory. The optional **Alias** feature updates Obsidian’s metadata cache, and **Note Link** can rewrite `[[link]]` text inside notes. [Alias](./Features.md#alias) · [Note Link](./Features/NoteLink.md)
 
 ### My title isn't showing. What do I check?
 

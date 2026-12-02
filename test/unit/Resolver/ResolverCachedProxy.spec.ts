@@ -20,6 +20,7 @@ const mockDispatcher = mock<EventDispatcherInterface<ResolverEvents & AppEvents>
 const mockResolver = mock<ResolverDynamicInterface>();
 
 let metadataCacheChangedCallback: Callback<AppEvents["metadata:cache:changed"]> = null;
+let fileDeleteCallback: Callback<AppEvents["file:delete"]> = null;
 let fileRenameCallback: Callback<AppEvents["file:rename"]> = null;
 let clearCallback: Callback<ResolverEvents["resolver:clear"]> = null;
 
@@ -30,6 +31,9 @@ mockDispatcher.addListener.mockImplementation(({ name, cb }) => {
             break;
         case "resolver:clear":
             clearCallback = cb;
+            break;
+        case "file:delete":
+            fileDeleteCallback = cb;
             break;
         case "file:rename":
             fileRenameCallback = cb;
@@ -53,8 +57,8 @@ describe("Test cached proxy", () => {
         mockCacheItem.set.mockClear();
     });
 
-    test("Should add 2 new listeners", () => {
-        expect(mockDispatcher.addListener).toHaveBeenCalledTimes(3);
+    test("Should subscribe to cache invalidations", () => {
+        expect(mockDispatcher.addListener).toHaveBeenCalledTimes(4);
         expect(mockDispatcher.addListener).toHaveBeenCalledWith({
             name: "metadata:cache:changed",
             cb: expect.anything(),
@@ -124,6 +128,11 @@ describe("Test cached proxy", () => {
         expect(mockDispatcher.dispatch).toHaveBeenCalledWith("resolver:unresolved", new Event({ path }));
         expect(mockResolver.resolve).toHaveBeenCalledTimes(1);
         expect(mockResolver.resolve).toHaveBeenCalledWith(path);
+    });
+
+    test("evicts the title when a file is deleted", () => {
+        fileDeleteCallback(new Event({ path }));
+        expect(mockCache.delete).toHaveBeenCalledWith(path);
     });
 
     test("Should clear cache", () => {

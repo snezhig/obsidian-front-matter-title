@@ -204,33 +204,6 @@ describe("Front Matter Title — documentation screenshots", function () {
         );
     });
 
-    it("Suggest (quick switcher)", async function () {
-        const open = async () => {
-            await cmd("switcher:open");
-            await $(".prompt").waitForExist({ timeout: 20000 });
-            await browser.execute(() => {
-                const input = document.querySelector(".prompt input") as HTMLInputElement | null;
-                if (input) {
-                    input.value = "note";
-                    input.dispatchEvent(new Event("input", { bubbles: true }));
-                }
-            });
-            await browser.pause(1500);
-        };
-        const close = () => browser.keys(["Escape"]);
-
-        await disableFeatures();
-        await open();
-        await shotEl(".prompt", "Suggest Off 1.png");
-        await close();
-
-        await reloadFeatures();
-        await open();
-        await waitForText(".prompt", "Note");
-        await shotHighlighted(".prompt", ".suggestion-title", "The Linker Note", "Suggest On 1.png");
-        await close();
-    });
-
     it("Bookmarks", async function () {
         const sel = ".workspace-leaf-content[data-type='bookmarks']";
         // Idempotent: only expand if the group is collapsed (never toggle shut),
@@ -358,5 +331,120 @@ describe("Front Matter Title — documentation screenshots", function () {
         process.stdout.write(`[shots] window/document title with features on => ${title}\n`);
         // The OS title bar is outside the renderer; no PNG is produced here.
         // Keep the existing WindowFrameOff/On.png in docs/img.
+    });
+
+    it("Folder titles from index notes", async function () {
+        await setSort(false);
+        await reloadFeatures();
+        await cmd("file-explorer:open");
+        await browser.executeObsidian(async ({ app }) => {
+            await app.vault.createFolder("projects/p042");
+            await app.vault.create("projects/p042/index.md", "---\ntitle: Billing migration\n---\n");
+            const view = app.workspace.getLeavesOfType("file-explorer")[0].view as any;
+            await view.fileItems.projects.setCollapsed(false);
+            await view.fileItems["projects/p042"].setCollapsed(false);
+        });
+        const tree = '.nav-folder:has(> .nav-folder-title[data-path="projects"])';
+        const folder = '.nav-folder-title[data-path="projects/p042"] .nav-folder-title-content';
+        const indexPath = "projects/p042/index.md";
+        await openFile(indexPath);
+        const captureFolder = async (name: string) => {
+            // Caption the real Explorer rows with the selected note's path and YAML.
+            await browser.executeObsidian(async ({ app }, selector, expectedPath) => {
+                const note = app.workspace.getActiveFile();
+                if (note?.path !== expectedPath) throw new Error("The index note must be open for this capture");
+                const source = await app.vault.read(note);
+                const caption = document.createElement("aside");
+                caption.setAttribute("data-index-note-caption", "");
+                caption.style.cssText = "margin-top: 8px; padding: 10px 12px; background: var(--background-primary); border-top: 1px solid var(--background-modifier-border)";
+                caption.createDiv({ text: "Selected note on disk" }).style.cssText = "font-size: 13px; font-weight: 600";
+                caption.createDiv({ text: note.path }).style.cssText = "font: 13px var(--font-monospace); margin: 4px 0 8px";
+                caption.createEl("pre", { text: source.trimEnd() }).style.cssText = "font: 13px/1.5 var(--font-monospace); margin: 0";
+                document.querySelector(selector).append(caption);
+            }, tree, indexPath);
+            try {
+                await shotEl(tree, name);
+            } finally {
+                await browser.execute(() => document.querySelector("[data-index-note-caption]")?.remove());
+            }
+        };
+        await waitForText(folder, "p042");
+        await waitForText('.nav-file-title[data-path="projects/p042/index.md"]', "Billing migration");
+        await captureFolder("ExplorerFolderTitles Off.png");
+
+        const mainWindow = await browser.getWindowHandle();
+        await browser.executeObsidian(({ app }, id) => {
+            const settings = (app as any).setting;
+            settings.open();
+            settings.openTabById(id);
+        }, PLUGIN_ID);
+        await browser.waitUntil(() =>
+            browser.executeObsidian(({ app }) => {
+                const tab = (app as any).setting.activeTab.containerEl as HTMLElement;
+                const manage = Array.from(tab.querySelectorAll(".setting-item"))
+                    .find(el => el.querySelector(".setting-item-name")?.textContent.trim() === "Explorer")
+                    ?.querySelector("button");
+                manage?.click();
+                return !!manage;
+            })
+        );
+        // On desktop, Obsidian can open settings in their own window.
+        const settingsWindow = (await browser.getWindowHandles()).find(handle => handle !== mainWindow);
+        if (settingsWindow) await browser.switchToWindow(settingsWindow);
+        await browser.waitUntil(() =>
+            browser.execute(() => {
+                const labels = Array.from(document.querySelectorAll(".modal .setting-item-name"));
+                const setting = (name: string) => labels.find(el => el.textContent.trim() === name)?.closest(".setting-item");
+                const toggle = setting("Folder titles from index notes");
+                const filename = setting("Index note filename");
+                if (!toggle || !filename) return false;
+                toggle.querySelector<HTMLElement>(".checkbox-container").click();
+
+                // Frame the two controls together with their original labels and values.
+                const group = document.createElement("div");
+                group.setAttribute("data-folder-titles-shot", "");
+                group.style.cssText = "margin-inline: -12px; padding-inline: 12px";
+                toggle.before(group);
+                group.append(toggle, filename);
+                return true;
+            })
+        );
+        await browser.pause(250); // Let the toggle finish sliding before the capture.
+        await shotEl("[data-folder-titles-shot]", "ExplorerFolderTitles Manage.png");
+        await browser.keys(["Escape"]);
+        await browser.switchToWindow(mainWindow);
+        await browser.executeObsidian(({ app }) => (app as any).setting.close());
+        await waitForText(folder, "Billing migration");
+        await captureFolder("ExplorerFolderTitles On.png");
+    });
+
+    it("Suggest (quick switcher)", async function () {
+        const query = "Le Guin — A Wizard of Earthsea";
+        await browser.executeObsidian(async ({ app }, id) => {
+            const features = (app as any).plugins.getPlugin(id).storage.get("features");
+            features.get("alias").get("enabled").set(false);
+            features.get("suggest").get("templates").get("main").set("{{author}} — {{title}}");
+            await app.vault.createFolder("books");
+            const note = "---\nauthor: Le Guin\ntitle: A Wizard of Earthsea\n---\n";
+            await app.vault.create("books/0042.md", note);
+            await app.vault.create("books/0084.md", note);
+        }, PLUGIN_ID);
+
+        const open = async () => {
+            await cmd("switcher:open");
+            await $(".prompt-input").setValue(query);
+        };
+        await disableFeatures();
+        await open();
+        await $(".prompt .suggestion-action").waitForDisplayed();
+        await shotEl(".prompt", "Suggest Off 1.png");
+        await browser.keys(["Escape"]);
+
+        await reloadFeatures();
+        await open();
+        await waitForText(".prompt-results", "books/0042");
+        await waitForText(".prompt-results", "books/0084");
+        await shotEl(".prompt", "Suggest On 1.png");
+        await browser.keys(["Escape"]);
     });
 });

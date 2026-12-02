@@ -1,6 +1,6 @@
 import "reflect-metadata";
 
-import { AppExt, CachedMetadata, Modal, Notice, Plugin } from "obsidian";
+import { AppExt, CachedMetadata, editorInfoField, Modal, Notice, Plugin } from "obsidian";
 import { SettingsEvent, SettingsType } from "@src/Settings/SettingsType";
 import SettingsTab from "@src/Settings/SettingsTab";
 import Storage from "@src/Storage/Storage";
@@ -17,6 +17,9 @@ import ObsidianFacade from "@src/Obsidian/ObsidianFacade";
 import { Feature } from "@src/Enum";
 import ObjectHelper from "@src/Utils/ObjectHelper";
 import FeatureComposer from "@src/Feature/FeatureComposer";
+import type SuggestFeature from "@src/Feature/Suggest/SuggestFeature";
+import { Prec } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import ManagerComposer from "@src/Feature/ManagerComposer";
 import { ObsidianMetaFactory } from "@config/inversify.factory.types";
 import ListenerInterface from "@src/Interfaces/ListenerInterface";
@@ -153,6 +156,14 @@ export default class MetaTitlePlugin extends Plugin implements PluginInterface {
     }
 
     private bind() {
+        // Internal file drags are consumed by Obsidian before workspace's editor-drop event.
+        this.registerEditorExtension(
+            Prec.high(
+                EditorView.domEventHandlers({
+                    drop: (event, view) => this.onEditorDrop(event, view),
+                })
+            )
+        );
         this.registerEvent(
             this.app.metadataCache.on("changed", (file, _, cache) =>
                 this.dispatcher.dispatch("metadata:cache:changed", new Event({ path: file.path, cache }))
@@ -163,6 +174,9 @@ export default class MetaTitlePlugin extends Plugin implements PluginInterface {
                 this.app.vault.on("rename", ({ path: actual }, old) =>
                     this.dispatcher.dispatch("file:rename", new Event({ old, actual }))
                 )
+            );
+            this.registerEvent(
+                this.app.vault.on("delete", ({ path }) => this.dispatcher.dispatch("file:delete", new Event({ path })))
             );
             this.registerEvent(
                 // after workspace.onLayoutReady, "create" is only called for new files.
@@ -187,6 +201,35 @@ export default class MetaTitlePlugin extends Plugin implements PluginInterface {
                 this.onSettingsChange(e.get().actual).catch(console.error);
             },
         });
+    }
+
+    private onEditorDrop(event: DragEvent, view: EditorView): boolean {
+        if (
+            event.defaultPrevented ||
+            event.altKey ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.shiftKey ||
+            view.state.readOnly
+        ) {
+            return false;
+        }
+        const info = view.state.field(editorInfoField, false);
+        const link = this.fc.get<SuggestFeature>(Feature.Suggest)?.getDroppedLink(info);
+        if (!link) {
+            return false;
+        }
+        const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
+        if (pos == null) {
+            return false;
+        }
+        view.dispatch({
+            changes: { from: pos, insert: link },
+            selection: { anchor: pos + link.length },
+            userEvent: "input.drop",
+        });
+        view.focus();
+        return true;
     }
 
     private reloadFeatures(): void {

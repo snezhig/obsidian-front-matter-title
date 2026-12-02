@@ -2,6 +2,7 @@ export enum Plugins {
     Search = "global-search",
     FileExplorer = "file-explorer",
     Backlink = "backlink",
+    OutgoingLink = "outgoing-link",
 }
 
 export enum Leaves {
@@ -10,6 +11,7 @@ export enum Leaves {
     LG = "localgraph",
     MD = "markdown",
     BL = "backlink",
+    OutgoingLink = "outgoing-link",
     S = "search",
     Bookmarks = "bookmarks",
     CV = "canvas",

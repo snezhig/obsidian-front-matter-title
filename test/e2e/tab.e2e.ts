@@ -68,3 +68,29 @@ describe("Front Matter Title — Tab title (#277)", function () {
         expect(title).not.toContain("202208251731");
     });
 });
+
+describe("Front Matter Title — sidebar tab tooltips (#298)", function () {
+    for (const [viewType, label] of [
+        ["outline", "Outline"],
+        ["backlink", "Backlinks"],
+        ["outgoing-link", "Outgoing links"],
+    ]) {
+        it(`keeps the ${label} tooltip when a titled note is active`, async function () {
+            await browser.executeObsidian(async ({ app }, viewType) => {
+                await app.workspace.ensureSideLeaf(viewType, "right", { active: true });
+                await app.workspace.openLinkText("202208251731", "", true);
+            }, viewType);
+            const noteTab = browser.$(".mod-root .workspace-tab-header.is-active .workspace-tab-header-inner-title");
+            await expect(noteTab).toHaveText("Hello From Frontmatter");
+
+            const panelTab = await browser.$(`.mod-right-split .workspace-tab-header[data-type="${viewType}"]`);
+            await panelTab.waitForStable();
+            // Obsidian 1.15.1 ignores hover until it has seen two mouse pointer moves.
+            // Move within the note tab before entering the sidebar, even in a fresh session.
+            await noteTab.moveTo({ xOffset: -4 });
+            await noteTab.moveTo();
+            await panelTab.moveTo();
+            await expect(browser.$(".tooltip")).toHaveText(label);
+        });
+    }
+});
