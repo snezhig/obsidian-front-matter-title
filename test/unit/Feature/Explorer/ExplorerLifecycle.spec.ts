@@ -113,6 +113,60 @@ describe("Explorer layout and tree rebuilds (#294)", () => {
         expect(dispatcher.dispatch).not.toHaveBeenCalled();
     });
 
+    it("applies titles at startup with the drawer closed and keeps them after opening a note (#300)", async () => {
+        manager.disable();
+        const drawer = leaf(view);
+        drawer.isVisible.mockReturnValue(false);
+        facade.getLeavesOfType.mockReturnValue([drawer]);
+        manager.enable();
+        await manager.refresh();
+
+        expect(factory).toHaveBeenCalledWith(view.fileItems["note.md"], resolver, null);
+        const mutator = factory.mock.results[0].value;
+        drawer.isVisible.mockReturnValue(true);
+        callbacks["layout:change"]();
+        await jest.runAllTimersAsync();
+        drawer.isVisible.mockReturnValue(false);
+        callbacks["active:leaf:change"]();
+        await jest.runAllTimersAsync();
+
+        expect(mutator.destroy).not.toHaveBeenCalled();
+        expect(factory).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the current Explorer when both are hidden and switches when another becomes visible", async () => {
+        const otherView = newView();
+        const other = leaf(otherView);
+        const current = leaf(view);
+        other.isVisible.mockReturnValue(false);
+        current.isVisible.mockReturnValue(false);
+        facade.getLeavesOfType.mockReturnValue([other, current]);
+        await manager.refresh();
+        const mutator = factory.mock.results[0].value;
+        expect(factory).toHaveBeenCalledWith(view.fileItems["note.md"], resolver, null);
+        expect(sort.stop).not.toHaveBeenCalled();
+
+        other.isVisible.mockReturnValue(true);
+        callbacks["layout:change"]();
+        await jest.runAllTimersAsync();
+        expect(mutator.destroy).toHaveBeenCalled();
+        expect(factory).toHaveBeenCalledWith(otherView.fileItems["note.md"], resolver, null);
+    });
+
+    it("waits for a deferred Explorer to acquire file items", async () => {
+        const deferred = leaf({} as TFileExplorerView);
+        facade.getLeavesOfType.mockReturnValue([deferred]);
+        sort.start.mockClear();
+        callbacks["layout:change"]();
+        await jest.runAllTimersAsync();
+        expect(sort.start).not.toHaveBeenCalled();
+
+        deferred.view = view;
+        callbacks["layout:change"]();
+        await jest.runAllTimersAsync();
+        expect(factory).toHaveBeenCalledWith(view.fileItems["note.md"], resolver, null);
+    });
+
     it("switches to a replacement view and restores the previous view", async () => {
         await manager.refresh();
         const previousMutator = factory.mock.results[0].value;

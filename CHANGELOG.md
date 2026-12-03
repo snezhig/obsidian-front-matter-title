@@ -6,6 +6,12 @@ compare link. Headings must be `## X.Y.Z` (the version, no `v`) so CI can find t
 
 At release time, rename `## Unreleased` to the version being released.
 
+## Unreleased
+
+### Fixed
+
+- The mobile file explorer shows note titles as soon as the sidebar opens, including after returning from a note (#300).
+
 ## 4.4.0
 
 ### Added

@@ -149,7 +149,9 @@ describe("ExplorerManager", () => {
     });
 
     it("doUpdate should handle an undefined file item", async () => {
-        const explorerLeafMock = mock<TFileExplorerLeaf>({ view: mock<TFileExplorerView>({ fileItems: {} }) as any });
+        const explorerLeafMock = mock<TFileExplorerLeaf>();
+        explorerLeafMock.view = mock<TFileExplorerView>();
+        explorerLeafMock.view.fileItems = {};
         const path = "test/path";
         facadeMock.getLeavesOfType.mockReturnValue([explorerLeafMock]);
         explorerLeafMock.isVisible.mockReturnValue(false);
