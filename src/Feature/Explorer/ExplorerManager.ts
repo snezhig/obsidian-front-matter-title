@@ -1,4 +1,4 @@
-import { TFile, TFileExplorerItem, TFileExplorerView, TFolder, WorkspaceLeafExt } from "obsidian";
+import { TFile, TFileExplorerItem, TFileExplorerLeaf, TFileExplorerView, TFolder } from "obsidian";
 import { Feature, Leaves, Plugins } from "@src/Enum";
 import { inject, injectable, named } from "inversify";
 import SI from "@config/inversify.types";
@@ -127,8 +127,13 @@ export default class ExplorerManager extends AbstractManager {
     }
 
     private getExplorerView(): TFileExplorerView | null {
-        const leaves = this.facade.getLeavesOfType<WorkspaceLeafExt>(Leaves.FE);
-        const view = (leaves.find(leaf => leaf?.isVisible())?.view as TFileExplorerView) ?? null;
+        // A collapsed mobile drawer keeps its Explorer. Reopening it may not emit a layout change.
+        const leaves = this.facade.getLeavesOfType<TFileExplorerLeaf>(Leaves.FE).filter(leaf => leaf?.view?.fileItems);
+        const view =
+            leaves.find(leaf => leaf.isVisible())?.view ??
+            leaves.find(leaf => leaf.view === this.explorerView)?.view ??
+            leaves[0]?.view ??
+            null;
         if (view === this.explorerView) {
             return view;
         }
