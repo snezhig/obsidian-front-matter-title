@@ -1,15 +1,22 @@
 name: Release Obsidian plugin
 
-# Publishes a GitHub Release when a version tag (e.g. 3.14.0) is pushed.
-# Builds on the GitHub runner (ephemeral sandbox — never the maintainer's host),
-# then attaches the loose assets Obsidian needs: main.js + manifest.json.
+# Master CI calls this workflow for a merged release PR. A manually pushed tag also works.
 on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
   push:
     tags:
       - "[0-9]+.[0-9]+.[0-9]+"
 
 permissions:
   contents: write
+
+concurrency:
+  group: publish-${{ inputs.version || github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -22,6 +29,18 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: "true"
+          fetch-depth: 0
+
+      - name: Check release version
+        env:
+          TAG: ${{ inputs.version || github.ref_name }}
+        run: |
+          [[ "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$TAG" != "$(jq -r '.version' manifest.json)" ]]; then
+            echo "::error::Version $TAG does not match manifest.json"
+            exit 1
+          fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -38,18 +57,8 @@ jobs:
       - name: Run e2e (gate — a release is not published if e2e fails)
         uses: ./.github/actions/run-e2e
 
-      - name: Verify tag matches manifest.json version
-        run: |
-          TAG="${GITHUB_REF_NAME}"
-          MANIFEST_VERSION="$(node -p "require('./manifest.json').version")"
-          if [ "$TAG" != "$MANIFEST_VERSION" ]; then
-            echo "::error::Tag '$TAG' does not match manifest.json version '$MANIFEST_VERSION'"
-            exit 1
-          fi
-
       - name: Build release notes from CHANGELOG.md (+ compare link)
         run: |
-          TAG="${GITHUB_REF_NAME}"
           # Extract the "## <TAG>" section from CHANGELOG.md.
           awk -v ver="$TAG" '/^## /{p=($2==ver)} p' CHANGELOG.md > notes.md || true
           if [ ! -s notes.md ]; then
@@ -57,19 +66,43 @@ jobs:
             printf '## %s\n' "$TAG" > notes.md
           fi
           # Append a "Full Changelog" compare link against the previous tag, if any.
-          PREV="$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)"
+          PREV="$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)"
           if [ -n "$PREV" ]; then
             printf '\n**Full Changelog**: https://github.com/%s/compare/%s...%s\n' \
               "$GITHUB_REPOSITORY" "$PREV" "$TAG" >> notes.md
           fi
           echo "----- release notes -----"; cat notes.md
 
+      - name: Tag the tested commit
+        run: |
+          if git show-ref --verify --quiet "refs/tags/$TAG"; then
+            if [[ "$(git rev-parse "refs/tags/$TAG^{commit}")" != "$(git rev-parse HEAD)" ]]; then
+              echo "::error::Tag $TAG already points to a different commit"
+              exit 1
+            fi
+          else
+            git tag "$TAG" HEAD
+            git push origin "refs/tags/$TAG"
+          fi
+
       - name: Create GitHub Release with assets
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
-            --title "$GITHUB_REF_NAME" \
+          # A previous attempt can leave a draft or an uploaded subset of the assets.
+          if release=$(gh release view "$TAG" --json isDraft,assets); then
+            for asset in main.js manifest.json; do
+              if ! jq -e --arg name "$asset" 'any(.assets[]; .name == $name and .state == "uploaded")' <<< "$release" > /dev/null; then
+                gh release upload "$TAG" "$asset" --clobber
+              fi
+            done
+            if jq -e '.isDraft' <<< "$release" > /dev/null; then
+              gh release edit "$TAG" --title "$TAG" --notes-file notes.md --draft=false
+            fi
+            exit 0
+          fi
+          gh release create "$TAG" \
+            --title "$TAG" \
             --notes-file notes.md \
             --verify-tag \
             main.js manifest.json
