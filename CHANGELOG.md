@@ -14,6 +14,7 @@ At release time, rename `## Unreleased` to the version being released.
 
 ### Changed
 
+- The next release requires Obsidian 1.13.4 or later. Plugin version 4.4.2 remains available for Obsidian 1.12.0–1.13.3.
 - Note Link now shows proposed link changes in Obsidian’s standard confirmation dialog.
 
 ### Fixed
