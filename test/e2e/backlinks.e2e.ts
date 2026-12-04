@@ -66,7 +66,9 @@ describe("Front Matter Title — Backlinks and Outgoing links", function () {
             { timeout: 10000, timeoutMsg: "The outgoing mention did not link to the selected destination" }
         );
 
-        const linked = await $(".outgoing-link-pane .outgoing-link-item").$(".tree-item-inner-text=Another Destination");
+        const linked = await $(".outgoing-link-pane .outgoing-link-item").$(
+            ".tree-item-inner-text=Another Destination"
+        );
         await linked.waitForDisplayed();
         await linked.click();
         await browser.waitUntil(
