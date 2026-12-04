@@ -30,7 +30,7 @@ export default class Creator implements CreatorInterface {
                     throw e;
                 }
             }
-            template = template.replace(placeholder.getPlaceholder(), value);
+            template = template.replace(placeholder.getPlaceholder(), () => value);
         }
         if (template?.trim()?.length) {
             return template.trim();

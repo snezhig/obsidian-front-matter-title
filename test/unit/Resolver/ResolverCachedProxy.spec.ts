@@ -96,7 +96,7 @@ describe("Test cached proxy", () => {
 
     test("Should not dispatch 'resolver:unresolved' event and does not actualize title", () => {
         mockCacheItem.isHit.mockReturnValueOnce(false);
-        metadataCacheChangedCallback(new Event({ path, cache: mock<CachedMetadata>() }));
+        metadataCacheChangedCallback(new Event({ path, content: "", cache: mock<CachedMetadata>() }));
         expect(mockDispatcher.dispatch).not.toHaveBeenCalled();
         expect(mockResolver.resolve).not.toHaveBeenCalled();
     });
@@ -109,7 +109,7 @@ describe("Test cached proxy", () => {
             return mockCacheItem;
         });
         mockResolver.resolve.mockReturnValueOnce(expected);
-        metadataCacheChangedCallback(new Event({ path, cache: mock<CachedMetadata>() }));
+        metadataCacheChangedCallback(new Event({ path, content: "", cache: mock<CachedMetadata>() }));
         expect(mockDispatcher.dispatch).not.toHaveBeenCalled();
         expect(mockResolver.resolve).toHaveBeenCalledTimes(1);
         expect(mockResolver.resolve).toHaveBeenCalledWith(path);
@@ -123,7 +123,7 @@ describe("Test cached proxy", () => {
             return mockCacheItem;
         });
         mockResolver.resolve.mockReturnValueOnce("bar");
-        metadataCacheChangedCallback(new Event({ path, cache: mock<CachedMetadata>() }));
+        metadataCacheChangedCallback(new Event({ path, content: "", cache: mock<CachedMetadata>() }));
         expect(mockDispatcher.dispatch).toHaveBeenCalledTimes(1);
         expect(mockDispatcher.dispatch).toHaveBeenCalledWith("resolver:unresolved", new Event({ path }));
         expect(mockResolver.resolve).toHaveBeenCalledTimes(1);

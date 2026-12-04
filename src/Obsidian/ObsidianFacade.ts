@@ -1,7 +1,6 @@
 import {
     AppExt,
     CachedMetadata,
-    LinkCache,
     TFile,
     View,
     WorkspaceExt,
@@ -23,20 +22,8 @@ export default class ObsidianFacade {
         return file instanceof TFile ? file : null;
     }
 
-    public getFileContent(file: TFile): Promise<string> {
-        return this.app.vault.cachedRead(file);
-    }
-
-    public modifyFile(file: TFile, c: string): Promise<void> {
-        return this.app.vault.modify(file, c);
-    }
-
     public getFileCache(path: string): CachedMetadata | null {
         return this.app.metadataCache.getCache(path);
-    }
-
-    public getFileLinksCache(path: string): LinkCache[] {
-        return this.getFileCache(path)?.links ?? [];
     }
 
     public getLeavesOfType<T extends WorkspaceLeaf = WorkspaceLeaf>(type: string): T[] {
