@@ -5,7 +5,9 @@ import FunctionReplacer from "./FunctionReplacer";
 export default class ResultDomWrapper {
     private replacer: FunctionReplacer<SearchDOM, "addResult", ResultDomWrapper> = null;
 
-    constructor(private resolver: ResolverInterface = null, dom: SearchDOM) {
+    private originalLabels = new WeakMap<Element, string>();
+
+    constructor(private resolver: ResolverInterface, dom: SearchDOM) {
         this.replacer = FunctionReplacer.tryCreate(dom, "addResult", this, (self, defaultArgs, vanilla) => {
             const c = vanilla.call(dom, ...defaultArgs);
             const file = defaultArgs[0];
@@ -21,6 +23,7 @@ export default class ResultDomWrapper {
 
     public disable(): void {
         this.replacer?.disable();
+        this.process();
         this.replacer = null;
     }
 
@@ -32,7 +35,6 @@ export default class ResultDomWrapper {
     }
 
     private processLookupItem(file: TFile, item: any): void {
-        const restore = !this?.replacer?.isEnabled();
         if (file.extension !== "md") {
             return;
         }
@@ -40,8 +42,13 @@ export default class ResultDomWrapper {
         if (!node) {
             return;
         }
-        const text = (restore ? null : this.resolver.resolve(file.path)) ?? file.basename;
-        if (node.getText() !== text) {
+        const current = node.getText();
+        const enabled = this.replacer.isEnabled();
+        const text = enabled ? this.resolver.resolve(file.path) ?? file.basename : this.originalLabels.get(node);
+        if (text !== undefined && current !== text) {
+            if (enabled && !this.originalLabels.has(node)) {
+                this.originalLabels.set(node, current);
+            }
             node.setText(text);
         }
     }

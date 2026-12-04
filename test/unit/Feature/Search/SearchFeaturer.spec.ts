@@ -1,55 +1,74 @@
 import { mock } from "jest-mock-extended";
+import { SearchDOM, SearchPluginView } from "obsidian";
 import ObsidianFacade from "@src/Obsidian/ObsidianFacade";
 import LoggerInterface from "@src/Components/Debug/LoggerInterface";
-import { Feature, Leaves, Plugins } from "@src/Enum";
-import { SearchPluginView, SearchDOM, TFile, WorkspaceLeafExt } from "obsidian";
+import { EventDispatcher } from "@src/Components/EventDispatcher/EventDispatcher";
+import { Feature, Plugins } from "@src/Enum";
 import SearchFeature from "@src/Feature/Search/SearchFeature";
-import { ResolverInterface } from "@src/Resolver/Interfaces";
-import FeatureService from "../../../../src/Feature/FeatureService";
-import SearchDomWrapperService from "../../../../src/Utils/SearchDomWrapperService";
-import EventDispatcherInterface from "@src/Components/EventDispatcher/Interfaces/EventDispatcherInterface";
+import FeatureService from "@src/Feature/FeatureService";
+import SearchDomWrapperService from "@src/Utils/SearchDomWrapperService";
 import { AppEvents } from "@src/Types";
 
-const addResult = jest.fn();
-const mockDom = mock<SearchDOM>({ addResult }, { deep: true });
-const mockView = mock<SearchPluginView>({ dom: mockDom as any });
-const mockFacade = mock<ObsidianFacade>();
-const mockResolver = mock<ResolverInterface>();
-const mockFactory = mock<FeatureService>();
-const mockService = mock<SearchDomWrapperService>();
-const dispatcherMock = mock<EventDispatcherInterface<AppEvents>>();
-mockFactory.createResolver.mockReturnValueOnce(mockResolver);
-const feature = new SearchFeature(mockFacade, mock<LoggerInterface>(), mockService, mockFactory, dispatcherMock);
+function searchView() {
+    const addResult = jest.fn();
+    const dom: SearchDOM = { el: mock<HTMLDivElement>(), addResult, resultDomLookup: new Map() };
+    const view = mock<SearchPluginView>();
+    view.dom = dom;
+    return { dom, addResult, view };
+}
 
-test(`Should return ${Feature.Search}`, () => expect(feature.getId()).toEqual(Feature.Search));
+describe("Search feature", () => {
+    const facade = mock<ObsidianFacade>();
+    const logger = mock<LoggerInterface>();
+    const dispatcher = new EventDispatcher<AppEvents>(logger);
+    const service = new SearchDomWrapperService(logger);
+    const feature = new SearchFeature(facade, logger, service, mock<FeatureService>(), dispatcher);
 
-describe("Search feature test", () => {
-    const leafMock = mock<WorkspaceLeafExt>({ isVisible: jest.fn(() => true) });
-
-    beforeEach(() => {
-        mockFacade.getViewsOfType.mockClear();
-        mockFacade.getLeavesOfType.mockClear();
-        leafMock.isVisible.mockClear();
-        mockFacade.isInternalPluginEnabled.mockImplementation(id => Plugins.Search === id);
-    });
-    test("Should throw exception because there is no leave", () => {
-        mockFacade.getLeavesOfType.mockReturnValueOnce([leafMock]);
-        expect(() => feature.enable()).toThrow(`View of ${Leaves.S} not found`);
-        expect(leafMock.isVisible).toHaveBeenCalled();
-    });
-    test("Should call service and be enabled", () => {
-        mockFacade.getLeavesOfType.mockReturnValueOnce([leafMock]);
-        mockFacade.getViewsOfType.mockReturnValueOnce([mockView]);
-        feature.enable();
-        expect(mockService.wrapDom).toHaveBeenCalledTimes(1);
-        expect(mockService.wrapDom).toHaveBeenCalledWith(mockDom, mockResolver, feature.getId());
-        expect(feature.isEnabled()).toBeTruthy();
-    });
-    test("Should destroy wrap and be disabled", () => {
+    afterEach(() => {
         feature.disable();
-        expect(feature.isEnabled()).toBeFalsy();
-        expect(mockFacade.getViewsOfType).not.toHaveBeenCalled();
-        expect(mockService.destroyByTag).toHaveBeenCalledTimes(1);
-        expect(mockService.destroyByTag).toHaveBeenCalledWith(feature.getId());
+        jest.clearAllMocks();
+    });
+
+    test("leaves Search disabled when the core plugin is off", () => {
+        facade.isInternalPluginEnabled.mockReturnValue(false);
+        feature.enable();
+        expect(facade.isInternalPluginEnabled).toHaveBeenCalledWith(Plugins.Search);
+        expect(feature.isEnabled()).toBe(false);
+        expect(facade.getViewsOfType).not.toHaveBeenCalled();
+    });
+
+    test("wraps loaded panels once and removes their handlers on close and disable", () => {
+        const first = searchView();
+        const second = searchView();
+        // A deferred Search view has no result DOM until the sidebar opens.
+        facade.getViewsOfType.mockReturnValue([{ dom: undefined } as SearchPluginView]);
+        facade.isInternalPluginEnabled.mockReturnValue(true);
+        feature.enable();
+        feature.enable();
+        expect(feature.getId()).toBe(Feature.Search);
+        expect(feature.isEnabled()).toBe(true);
+
+        facade.getViewsOfType.mockReturnValue([first.view, second.view]);
+        dispatcher.dispatch("layout:change", undefined);
+        const firstHandler = first.dom.addResult;
+        const secondHandler = second.dom.addResult;
+        expect(firstHandler).not.toBe(first.addResult);
+        expect(secondHandler).not.toBe(second.addResult);
+        dispatcher.dispatch("active:leaf:change", undefined);
+        expect(first.dom.addResult).toBe(firstHandler);
+        expect(second.dom.addResult).toBe(secondHandler);
+
+        facade.getViewsOfType.mockReturnValue([second.view]);
+        dispatcher.dispatch("layout:change", undefined);
+        expect(first.dom.addResult).toBe(first.addResult);
+        expect(second.dom.addResult).toBe(secondHandler);
+
+        feature.disable();
+        expect(second.dom.addResult).toBe(second.addResult);
+        expect(feature.isEnabled()).toBe(false);
+        facade.getViewsOfType.mockClear();
+        dispatcher.dispatch("active:leaf:change", undefined);
+        dispatcher.dispatch("layout:change", undefined);
+        expect(facade.getViewsOfType).not.toHaveBeenCalled();
     });
 });

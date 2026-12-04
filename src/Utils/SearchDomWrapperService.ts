@@ -29,13 +29,26 @@ export default class SearchDomWrapperService {
         }
     }
 
-    public destroyByTag(tag: string): void {
-        if (!this.entities.has(tag)) {
-            return;
+    public syncDoms(doms: Set<SearchDOM>, resolver: ResolverInterface, tag: string): void {
+        for (const [dom, wrapper] of this.entities.get(tag) ?? []) {
+            if (!doms.has(dom)) {
+                wrapper.disable();
+                this.entities.get(tag).delete(dom);
+            }
         }
-        for (const [dom, wrapper] of this.entities.get(tag)) {
+        for (const dom of doms) {
+            this.wrapDom(dom, resolver, tag);
+        }
+    }
+
+    public destroyByTag(tag: string): void {
+        for (const wrapper of this.entities.get(tag)?.values() ?? []) {
             wrapper.disable();
-            this.entities.get(tag).delete(dom);
+        }
+        this.entities.delete(tag);
+        if (!this.entities.size && this.timer !== null) {
+            window.clearTimeout(this.timer);
+            this.timer = null;
         }
     }
 
@@ -51,10 +64,10 @@ export default class SearchDomWrapperService {
         for (const [tag, entities] of this.entities) {
             this.logger.log(`Tag ${tag} has ${entities.size} entities before self-clean`);
             for (const [dom, wrapper] of entities) {
-                if (!document.body.contains(dom.el)) {
+                if (!dom.el.isConnected) {
                     wrapper.disable();
                     this.logger.log(`Dom from ${tag} tag has been removed`);
-                    this.entities.get(tag).delete(dom);
+                    entities.delete(dom);
                 }
             }
             this.logger.log(`Tag ${tag} has ${entities.size} entities after self-clean`);
