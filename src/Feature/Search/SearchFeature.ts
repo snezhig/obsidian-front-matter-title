@@ -3,18 +3,17 @@ import SI from "@config/inversify.types";
 import ObsidianFacade from "@src/Obsidian/ObsidianFacade";
 import LoggerInterface from "@src/Components/Debug/LoggerInterface";
 import { Feature, Leaves, Plugins } from "@src/Enum";
-import { SearchDOM, SearchPluginView, WorkspaceLeafExt } from "obsidian";
+import { SearchPluginView } from "obsidian";
 import SearchDomWrapperService from "../../Utils/SearchDomWrapperService";
 import AbstractFeature from "../AbstractFeature";
 import FeatureService from "../FeatureService";
 import { ResolverInterface } from "@src/Resolver/Interfaces";
 import EventDispatcherInterface from "@src/Components/EventDispatcher/Interfaces/EventDispatcherInterface";
 import { AppEvents } from "@src/Types";
-import { State } from "@src/Feature/Search/Types";
+import ListenerRef from "@src/Components/EventDispatcher/Interfaces/ListenerRef";
 
 export default class SearchManager extends AbstractFeature<Feature> {
-    private state: State = State.Disabled;
-    private dom: SearchDOM = null;
+    private refs: ListenerRef<keyof AppEvents>[] = [];
     private resolver: ResolverInterface;
 
     constructor(
@@ -39,50 +38,35 @@ export default class SearchManager extends AbstractFeature<Feature> {
     }
 
     public disable(): void {
-        this.dom = null;
+        this.refs.forEach(ref => this.dispatcher.removeListener(ref));
+        this.refs = [];
         this.service.destroyByTag(this.getId());
-        this.setState(State.Disabled);
     }
 
     public enable(): void {
+        if (this.isEnabled()) {
+            return;
+        }
         if (!this.facade.isInternalPluginEnabled(Plugins.Search)) {
             this.logger.info(`internal plugin ${Plugins.Search} is not enabled`);
             return;
         }
-        if (this.isLeafActive()) {
-            this.tryEnable();
-        } else {
-            this.waitForLeafActivation();
-        }
+        const sync = () => this.syncDoms();
+        this.refs = [
+            this.dispatcher.addListener({ name: "layout:change", cb: sync }),
+            this.dispatcher.addListener({ name: "active:leaf:change", cb: sync }),
+        ];
+        sync();
     }
 
-    private setState(state: State): void {
-        this.logger.info(`Change state from ${this.state} to ${state}`);
-        this.state = state;
-    }
-    private tryEnable(): void {
-        const dom = this.getSearchDom();
-        if (!dom) {
-            throw new Error(`View of ${Leaves.S} not found`);
-        }
-        this.service.wrapDom(dom, this.resolver, this.getId());
-        this.setState(State.Enabled);
-    }
-
-    private waitForLeafActivation(): void {
-        const ref = this.dispatcher.addListener({
-            name: "active:leaf:change",
-            cb: () => {
-                this.logger.debug("called active:leaf:change callback");
-                if (!this.isEnabled()) {
-                    this.dispatcher.removeListener(ref);
-                } else if (this.isLeafActive()) {
-                    this.dispatcher.removeListener(ref);
-                    this.tryEnable();
-                }
-            },
-        });
-        this.setState(State.WaitForActiveLeaf);
+    private syncDoms(): void {
+        const doms = new Set(
+            this.facade
+                .getViewsOfType<SearchPluginView>(Leaves.S)
+                .map(view => view.dom)
+                .filter(Boolean)
+        );
+        this.service.syncDoms(doms, this.resolver, this.getId());
     }
 
     getId(): Feature {
@@ -90,21 +74,6 @@ export default class SearchManager extends AbstractFeature<Feature> {
     }
 
     isEnabled(): boolean {
-        return this.state !== State.Disabled;
-    }
-
-    private isLeafActive(): boolean {
-        return this.facade.getLeavesOfType<WorkspaceLeafExt>(Leaves.S)?.[0]?.isVisible();
-    }
-
-    private getView(): SearchPluginView | null {
-        return this.facade.getViewsOfType<SearchPluginView>(Leaves.S)?.[0] ?? null;
-    }
-
-    private getSearchDom(): SearchDOM | null {
-        if (!this.dom) {
-            this.dom = this.getView()?.dom ?? null;
-        }
-        return this.dom;
+        return this.refs.length > 0;
     }
 }
