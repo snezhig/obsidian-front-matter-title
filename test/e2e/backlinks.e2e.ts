@@ -65,5 +65,15 @@ describe("Front Matter Title — Backlinks and Outgoing links", function () {
                 ),
             { timeout: 10000, timeoutMsg: "The outgoing mention did not link to the selected destination" }
         );
+
+        const linked = await $(".outgoing-link-pane .outgoing-link-item").$(
+            ".tree-item-inner-text=Another Destination"
+        );
+        await linked.waitForDisplayed();
+        await linked.click();
+        await browser.waitUntil(
+            () => browser.executeObsidian(({ app }, path) => app.workspace.getActiveFile()?.path === path, destination),
+            { timeoutMsg: "The outgoing link did not open the selected destination" }
+        );
     });
 });

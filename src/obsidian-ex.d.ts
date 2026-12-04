@@ -143,6 +143,10 @@ declare module "obsidian" {
     }
 
     export interface OutgoingLink {
+        outgoingLinkDom?: {
+            el: HTMLElement;
+            vChildren: { children: { el: HTMLElement; sourcePath: string }[] };
+        };
         unlinkedDom: {
             el: HTMLElement;
             resultDomLookup: Map<TFile, { vChildren: { children: OutgoingMatch[] } }>;

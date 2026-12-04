@@ -11,7 +11,7 @@ import AbstractFeature from "../AbstractFeature";
 import { ResolverInterface } from "@src/Resolver/Interfaces";
 import FeatureService from "../FeatureService";
 import SearchDomWrapperService from "../../Utils/SearchDomWrapperService";
-import OutgoingMentions from "./OutgoingMentions";
+import OutgoingLinkTitles from "./OutgoingLinkTitles";
 
 @injectable()
 export default class BacklinkFeature extends AbstractFeature<Feature> {
@@ -20,7 +20,7 @@ export default class BacklinkFeature extends AbstractFeature<Feature> {
     private resolver: ResolverInterface;
     private dProcess: () => void = null;
     private timer: number = null;
-    private outgoingMentions = new Map<OutgoingLink, OutgoingMentions>();
+    private outgoingTitles = new Map<OutgoingLink, OutgoingLinkTitles>();
 
     constructor(
         @inject(SI["facade:obsidian"])
@@ -78,10 +78,10 @@ export default class BacklinkFeature extends AbstractFeature<Feature> {
         this.enabled = false;
         window.clearTimeout(this.timer);
         this.timer = null;
-        for (const mentions of this.outgoingMentions.values()) {
-            mentions.disable();
+        for (const titles of this.outgoingTitles.values()) {
+            titles.disable();
         }
-        this.outgoingMentions.clear();
+        this.outgoingTitles.clear();
         if (this.refs.length) {
             this.refs.forEach(e => this.dispatcher.removeListener(e));
             this.refs = [];
@@ -105,20 +105,20 @@ export default class BacklinkFeature extends AbstractFeature<Feature> {
         const panes = new Set(
             this.facade.getViewsOfType<OutgoingLinkViewExt>(Leaves.OutgoingLink).map(view => view.outgoingLink)
         );
-        for (const [pane, mentions] of this.outgoingMentions) {
+        for (const [pane, titles] of this.outgoingTitles) {
             if (!panes.has(pane)) {
-                mentions.disable();
-                this.outgoingMentions.delete(pane);
+                titles.disable();
+                this.outgoingTitles.delete(pane);
             }
         }
         for (const pane of panes) {
             if (!pane?.unlinkedDom?.el || !pane.unlinkedDomInfo) {
                 continue;
             }
-            if (!this.outgoingMentions.has(pane)) {
-                this.outgoingMentions.set(pane, new OutgoingMentions(pane, this.resolver));
+            if (!this.outgoingTitles.has(pane)) {
+                this.outgoingTitles.set(pane, new OutgoingLinkTitles(pane, this.resolver, this.facade));
             }
-            this.outgoingMentions.get(pane).refresh();
+            this.outgoingTitles.get(pane).refresh();
         }
     }
 
