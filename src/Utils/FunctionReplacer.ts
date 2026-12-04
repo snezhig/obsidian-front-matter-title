@@ -6,7 +6,8 @@ export type Implementation<Target, Method extends FunctionPropertyNames<Required
     vanilla: Target[Method]
 ) => any;
 export default class FunctionReplacer<Target, Method extends FunctionPropertyNames<Required<Target>>, O> {
-    private vanilla: Target[Method] | null = null;
+    private ownMethod: Target[Method] | null = null;
+    private enabled = false;
 
     public constructor(
         private target: Target,
@@ -50,28 +51,37 @@ export default class FunctionReplacer<Target, Method extends FunctionPropertyNam
     }
 
     public enable(): boolean {
-        if (this.vanilla !== null) {
+        if (this.enabled) {
             return false;
         }
 
         const self = this;
-        this.vanilla = this.target[this.method];
+        this.ownMethod = Object.prototype.hasOwnProperty.call(this.target, this.method)
+            ? this.target[this.method]
+            : null;
         this.target[this.method] = function (...args: unknown[]): unknown {
-            return self.implementation.call(this, self.args, args, self.vanilla);
+            // Other plugins can wrap an inherited method while this instance is patched.
+            const vanilla = self.ownMethod ?? Reflect.get(Object.getPrototypeOf(self.target), self.method, this);
+            return self.implementation.call(this, self.args, args, vanilla);
         } as unknown as Target[Method];
-
+        this.enabled = true;
         return true;
     }
 
     public disable(): void {
-        if (this.vanilla !== null) {
-            this.target[this.method] = this.vanilla;
-            this.vanilla = null;
+        if (this.enabled) {
+            if (this.ownMethod !== null) {
+                this.target[this.method] = this.ownMethod;
+            } else {
+                delete this.target[this.method];
+            }
+            this.ownMethod = null;
+            this.enabled = false;
         }
     }
 
     public isEnabled(): boolean {
-        return this.vanilla !== null;
+        return this.enabled;
     }
 
     private valid(): void {

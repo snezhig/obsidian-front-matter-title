@@ -42,6 +42,7 @@ describe("ExplorerFileItemMutator", () => {
     });
 
     it("restores the native folder name when the index disappears or its template resolves to nothing", () => {
+        mutator.destroy();
         const folder = Object.assign(new TFolder(), {
             path: "projects/p042",
             name: "p042",
@@ -84,5 +85,7 @@ describe("ExplorerFileItemMutator", () => {
 
         expect(mockItem.updateTitle).toBe(itemProto.updateTitle);
         expect(mockItem.startRename).toBe(itemProto.startRename);
+        expect(Object.hasOwn(mockItem, "startRename")).toBe(false);
+        expect(Object.hasOwn(mockItem, "updateTitle")).toBe(false);
     });
 });
