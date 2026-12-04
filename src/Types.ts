@@ -11,7 +11,8 @@ export type AppEvents = {
     "file:delete": { path: string };
     "file:rename": { old: string; actual: string };
     "file:modify": TAbstractFile;
-    "metadata:cache:changed": { path: string; cache: CachedMetadata };
+    "file:quick-preview": TFile;
+    "metadata:cache:changed": { path: string; content: string; cache: CachedMetadata };
     "manager:refresh": { id: Feature };
     "feature:state:changed": { id: Feature; enabled: boolean };
     "feature:enable": { feature: FeatureInterface<any> };

@@ -174,8 +174,13 @@ export default class MetaTitlePlugin extends Plugin implements PluginInterface {
             )
         );
         this.registerEvent(
-            this.app.metadataCache.on("changed", (file, _, cache) =>
-                this.dispatcher.dispatch("metadata:cache:changed", new Event({ path: file.path, cache }))
+            this.app.workspace.on("quick-preview", file =>
+                this.dispatcher.dispatch("file:quick-preview", new Event(file))
+            )
+        );
+        this.registerEvent(
+            this.app.metadataCache.on("changed", (file, content, cache) =>
+                this.dispatcher.dispatch("metadata:cache:changed", new Event({ path: file.path, content, cache }))
             )
         );
         this.app.workspace.onLayoutReady(async () => {

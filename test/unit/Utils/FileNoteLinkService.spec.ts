@@ -3,69 +3,32 @@ import ObsidianFacade from "@src/Obsidian/ObsidianFacade";
 import FileNoteLinkService from "@src/Utils/FileNoteLinkService";
 import { LinkCache, TFile } from "obsidian";
 
-const mockFacade = mock<ObsidianFacade>();
+const facade = mock<ObsidianFacade>();
+const path = "source.md";
+const service = new FileNoteLinkService(facade);
 
-const path = "/path/to/file.md";
-const service = new FileNoteLinkService(mockFacade);
+test("Returns no links for a note without links", () => {
+    expect(service.getNoteLinks(path, [])).toEqual([]);
+});
 
-describe("Test getNoteLinks", () => {
-    beforeEach(() => {
-        mockFacade.getFileLinksCache.mockClear();
-        mockFacade.getFirstLinkpathDest.mockClear();
-    });
-    test("Should return empty array, because file does not have links", () => {
-        mockFacade.getFileLinksCache.mockReturnValueOnce([]);
-        expect(service.getNoteLinks(path)).toEqual([]);
+test("Ignores Markdown links and unresolved wikilinks", () => {
+    const links = [{ original: "[link](link)" }, { original: "[[missing]]", link: "missing" }] as LinkCache[];
+    facade.getFirstLinkpathDest.mockReturnValue(null);
+    expect(service.getNoteLinks(path, links)).toEqual([]);
+    expect(facade.getFirstLinkpathDest).toHaveBeenCalledTimes(1);
+    expect(facade.getFirstLinkpathDest).toHaveBeenCalledWith("missing", path);
+});
 
-        expect(mockFacade.getFileLinksCache).toHaveBeenCalledTimes(1);
-        expect(mockFacade.getFileLinksCache).toHaveBeenCalledWith(path);
-        expect(mockFacade.getFirstLinkpathDest).not.toHaveBeenCalled();
-    });
-
-    test("Should return empty because file does not have link to another files", () => {
-        const links = [
-            { original: "[link](link)" },
-            { original: "[[|link]](link)" },
-            { original: "" },
-            { original: "[link]" },
-            { original: "[link|name]" },
-        ] as LinkCache[];
-        mockFacade.getFileLinksCache.mockReturnValueOnce(links);
-        expect(service.getNoteLinks(path)).toHaveLength(0);
-
-        expect(mockFacade.getFileLinksCache).toHaveBeenCalledTimes(1);
-        expect(mockFacade.getFileLinksCache).toHaveBeenCalledWith(path);
-        expect(mockFacade.getFirstLinkpathDest).not.toHaveBeenCalled();
-    });
-
-    test("Should return empty because dist of link does has not been found", () => {
-        const links = [{ original: "[[link]]" }] as LinkCache[];
-        mockFacade.getFileLinksCache.mockReturnValueOnce(links);
-        mockFacade.getFirstLinkpathDest.mockReturnValueOnce(null);
-
-        expect(service.getNoteLinks(path)).toHaveLength(0);
-        expect(mockFacade.getFileLinksCache).toHaveBeenCalledTimes(1);
-        expect(mockFacade.getFileLinksCache).toHaveBeenCalledWith(path);
-        expect(mockFacade.getFirstLinkpathDest).toHaveBeenCalledTimes(1);
-    });
-    //TODO: rewrite. understandable
-    // test("Should return links", () => {
-    //     const links = [
-    //         { original: "[[foo|alias]]", link: "foo" },
-    //         { original: "[[bar|a|i|s]]", link: "bar" },
-    //         { original: "[[quote]]", link: "quote" },
-    //         { original: "[[qux corge]]", link: "qux corge" },
-    //         { original: "[[waldo thud|quux]]", link: "waldo thud" },
-    //     ] as LinkCache[];
-    //     const expected = links.map(e => ({ original: e.original, link: e.link, dest: `${e.link}_path`, alias: null }));
-    //     mockFacade.getFileLinksCache.mockReturnValueOnce(links);
-    //     mockFacade.getFirstLinkpathDest.mockImplementation(e => mock<TFile>({ path: `${e}_path` }));
-
-    //     const actual = service.getNoteLinks(path);
-
-    //     expect(actual).toEqual(expected);
-    //     expect(mockFacade.getFileLinksCache).toHaveBeenCalledTimes(1);
-    //     expect(mockFacade.getFileLinksCache).toHaveBeenCalledWith(path);
-    //     expect(mockFacade.getFirstLinkpathDest).toHaveBeenCalledTimes(5);
-    // });
+test("Keeps the offsets and alias from the indexed wikilink", () => {
+    const link = {
+        original: "[[note|alias]]",
+        link: "note",
+        displayText: "alias",
+        position: { start: { offset: 2 }, end: { offset: 16 } },
+    } as LinkCache;
+    const dest = Object.assign(new TFile(), { path: "folder/note.md" });
+    facade.getFirstLinkpathDest.mockReturnValue(dest);
+    expect(service.getNoteLinks(path, [link])).toEqual([
+        { position: link.position, original: link.original, link: "note", dest: dest.path, alias: "alias" },
+    ]);
 });

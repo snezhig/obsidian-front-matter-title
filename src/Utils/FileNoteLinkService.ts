@@ -1,9 +1,15 @@
 import ObsidianFacade from "@src/Obsidian/ObsidianFacade";
 import SI from "@config/inversify.types";
 import { inject, injectable } from "inversify";
-import { TFile } from "obsidian";
+import { LinkCache, TFile } from "obsidian";
 
-export type NoteLink = { link: string; original: string; dest: string; alias: string | null };
+export type NoteLink = {
+    link: string;
+    original: string;
+    dest: string;
+    alias: string | null;
+    position: LinkCache["position"];
+};
 @injectable()
 export default class FileNoteLinkService {
     private readonly REGEXP = /^\[\[.+\]\]$/;
@@ -13,8 +19,7 @@ export default class FileNoteLinkService {
         private facade: ObsidianFacade
     ) {}
 
-    public getNoteLinks(path: string): NoteLink[] {
-        const links = this.facade.getFileLinksCache(path);
+    public getNoteLinks(path: string, links: LinkCache[]): NoteLink[] {
         const result: NoteLink[] = [];
         for (const link of links) {
             if (!this.REGEXP.test(link.original)) {
@@ -25,6 +30,7 @@ export default class FileNoteLinkService {
                 continue;
             }
             result.push({
+                position: link.position,
                 dest: file.path,
                 link: link.link,
                 original: link.original,
