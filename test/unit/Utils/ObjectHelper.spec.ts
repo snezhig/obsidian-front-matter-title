@@ -53,6 +53,15 @@ describe("Test compare", () => {
         expect(ObjectHelper.compare(actual, data)).toEqual(expected);
     });
 
+    test("Should detect reordered processor arguments and repeated array entries", () => {
+        for (const array of [
+            ["bar", "foo"],
+            ["foo", "bar", "bar"],
+        ]) {
+            expect(ObjectHelper.compare(data, { ...data, array })).toEqual({ array: true });
+        }
+    });
+
     test("Should return diff for array", () => {
         const second = JSON.parse(JSON.stringify(data));
         second.array = ["foo"];

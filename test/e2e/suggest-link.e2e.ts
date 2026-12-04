@@ -114,32 +114,20 @@ describe("Front Matter Title — link insertion (#292)", function () {
                 ),
             { timeout: 10000, timeoutMsg: "Suggest settings row did not appear" }
         );
-        await browser.executeObsidian(({ app, obsidian }) => {
-            const container = (app as any).setting.activeTab.containerEl as HTMLElement;
-            const row = Array.from(container.querySelectorAll(".setting-item")).find(
-                el => el.querySelector(".setting-item-name")?.textContent.trim() === "Suggest"
+        const initiallyEnabled = await browser.executeObsidian(({ app }) => {
+            const settings = (app as any).setting;
+            const container: HTMLElement = settings.activeTab.containerEl;
+            const manage = Array.from(container.querySelectorAll<HTMLElement>(".setting-item-name")).find(
+                el => el.textContent.trim() === "Manage · Suggest"
             );
-            const original = obsidian.Modal.prototype.open;
-            obsidian.Modal.prototype.open = function () {
-                (window as any).__ofmtSuggestModal = this;
-                return original.call(this);
-            };
-            try {
-                (row.querySelector("button") as HTMLElement).click();
-            } finally {
-                obsidian.Modal.prototype.open = original;
-            }
-        });
-        const initiallyEnabled = await browser.execute(() => {
-            const modal = (window as any).__ofmtSuggestModal;
-            const row = Array.from((modal.contentEl as HTMLElement).querySelectorAll(".setting-item")).find(
+            manage.click();
+            const page: HTMLElement = settings.getCurrentPageEl();
+            const row = Array.from(page.querySelectorAll(".setting-item")).find(
                 el => el.querySelector(".setting-item-name")?.textContent.trim() === "Add title to inserted links"
             );
-            const toggle = row.querySelector(".checkbox-container") as HTMLElement;
+            const toggle = row.querySelector<HTMLElement>(".checkbox-container");
             const enabled = toggle.classList.contains("is-enabled");
             toggle.click();
-            modal.close();
-            delete (window as any).__ofmtSuggestModal;
             return enabled;
         });
         expect(initiallyEnabled).toBe(true);

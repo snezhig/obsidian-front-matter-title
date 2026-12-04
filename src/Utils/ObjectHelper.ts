@@ -11,10 +11,13 @@ export default class ObjectHelper {
             const type = typeof (first !== undefined ? first : second);
             const thereIsNull = first === null || second === null;
             if (type === "object" && !thereIsNull) {
-                if (Array.isArray(first)) {
-                    const hasDiff = first.some(x => !second.includes(x));
-                    const isChanged = hasDiff ? true : second.some((x: string | number) => !first.includes(x));
-                    if (isChanged) {
+                if (Array.isArray(first) || Array.isArray(second)) {
+                    if (
+                        !Array.isArray(first) ||
+                        !Array.isArray(second) ||
+                        first.length !== second.length ||
+                        first.some((value, i) => value !== second[i])
+                    ) {
                         changed[k] = true;
                     }
                 } else {

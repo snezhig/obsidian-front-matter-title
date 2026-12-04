@@ -93,11 +93,21 @@ export default class MetaTitlePlugin extends Plugin implements PluginInterface {
         data.version = PLUGIN_VERSION;
         this.storage = new Storage<SettingsType>(data);
         this.container.bind<Storage<SettingsType>>(SI["settings:storage"]).toConstantValue(this.storage);
-        this.addSettingTab(this.container.resolve(SettingsTab).getTab());
+        this.dispatcher.dispatch("settings.loaded", new Event({ settings: this.storage.collect() }));
+        this.dispatcher.addListener({
+            name: "settings:changed",
+            cb: e => {
+                this.onSettingsChange(e.get().actual).catch(console.error);
+            },
+        });
+        this.addSettingTab(
+            new SettingsTab(this, this.storage, this.dispatcher, this.container.get(SI["feature:helper"]))
+        );
     }
 
     private async onSettingsChange(settings: SettingsType): Promise<void> {
         await this.saveData(settings);
+        if (!this.fc) return; // Background boot will apply the saved settings when features start.
         this.reloadFeatures();
         await this.mc.refresh();
     }
@@ -146,7 +156,6 @@ export default class MetaTitlePlugin extends Plugin implements PluginInterface {
 
         Container.bind<ObsidianMetaFactory>(SI["factory:metadata:cache"]).toFunction(() => this.app.metadataCache);
         Container.bind(SI["obsidian:app"]).toConstantValue(this.app);
-        Container.bind(SI["obsidian:plugin"]).toConstantValue(this);
         Container.bind(SI["newable:obsidian:chooser"]).toConstructor(
             //@ts-ignore
             Object.getPrototypeOf(this.app.workspace.editorSuggest.suggests[0].suggestions).constructor
@@ -192,13 +201,6 @@ export default class MetaTitlePlugin extends Plugin implements PluginInterface {
             name: "resolver:unresolved",
             cb: e => {
                 this.mc.update(e.get().path).catch(console.error);
-            },
-        });
-
-        this.dispatcher.addListener({
-            name: "settings:changed",
-            cb: e => {
-                this.onSettingsChange(e.get().actual).catch(console.error);
             },
         });
     }

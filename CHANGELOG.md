@@ -8,6 +8,10 @@ At release time, rename `## Unreleased` to the version being released.
 
 ## Unreleased
 
+### Added
+
+- Find plugin settings by name or description in Obsidian’s settings search.
+
 ### Fixed
 
 - Each open File Explorer shows note titles and keeps its own sort order.
