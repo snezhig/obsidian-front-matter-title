@@ -16,11 +16,11 @@ for run in $runs; do
   # A release can be retried after e2e succeeded and a later publish step failed.
   # Inspect the actual suite step, including earlier attempts of the current run.
   job=$(gh api --paginate "$api/$run/jobs?filter=all&per_page=100" |
-    jq -r --arg step "Run e2e ($GITHUB_SHA)" '.jobs[] |
+    jq -r --arg step "$SUITE_STEP" '.jobs[] |
       select(.conclusion == "success" and any(.steps[]?; .name == $step and .conclusion == "success")) |
       .html_url')
   if [[ -n "$job" ]]; then
-    echo "Reusing successful e2e for $GITHUB_SHA: $job"
+    echo "Reusing $SUITE_STEP: $job"
     echo "passed=true" >> "$GITHUB_OUTPUT"
     exit 0
   fi

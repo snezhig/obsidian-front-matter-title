@@ -32,6 +32,9 @@ jobs:
       - name: Run test
         run: npm run test
 
+      - name: Check e2e result reuse
+        run: bash test/ci/previous-success.sh
+
   pretty:
     needs: validate
     runs-on: ubuntu-latest

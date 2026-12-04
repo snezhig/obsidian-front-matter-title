@@ -20,8 +20,13 @@ jobs:
       (github.event_name != 'pull_request' ||
        contains(github.event.pull_request.labels.*.name, 'e2e') ||
        (github.event.pull_request.head.repo.full_name != github.repository && startsWith(github.head_ref, 'release/')))
+    name: E2E (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ["1.13.4", "latest"]
     concurrency:
-      group: obsidian-e2e-${{ github.sha }}
+      group: obsidian-e2e-${{ github.sha }}-${{ matrix.target }}
       queue: max
     # Pinned to 22.04: the Electron/Obsidian system-deps list (see run-e2e action)
     # is written for jammy package names. Ubuntu 24.04 renamed many of them under
@@ -33,28 +38,36 @@ jobs:
         with:
           submodules: "true"
 
-      - name: Look for a passed suite on this commit
-        id: previous
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: bash .github/actions/run-e2e/previous-success.sh
-
       - name: Setup Node
-        if: steps.previous.outputs.passed != 'true'
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: "npm"
 
       - name: Install dependencies
-        if: steps.previous.outputs.passed != 'true'
         run: npm ci
+
+      - name: Resolve Obsidian and installer versions
+        id: versions
+        env:
+          TARGET: ${{ matrix.target }}
+        run: node utils/e2e-versions.mjs "$TARGET"
+
+      - name: Look for a passed suite on this commit
+        id: previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          SUITE_STEP: ${{ steps.versions.outputs.suite_step }}
+        run: bash .github/actions/run-e2e/previous-success.sh
 
       - name: Build
         if: steps.previous.outputs.passed != 'true'
         run: npm run build
 
-      - name: Run e2e (${{ github.sha }})
+      - name: ${{ steps.versions.outputs.suite_step }}
         if: steps.previous.outputs.passed != 'true'
         uses: ./.github/actions/run-e2e
+        with:
+          app: ${{ steps.versions.outputs.app }}
+          installer: ${{ steps.versions.outputs.installer }}
