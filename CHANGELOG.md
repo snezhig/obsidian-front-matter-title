@@ -12,6 +12,10 @@ At release time, rename `## Unreleased` to the version being released.
 
 - Find plugin settings by name or description in Obsidian’s settings search. Search also recognizes English names, translated processor modes, and former Russian labels.
 
+### Changed
+
+- Note Link now shows proposed link changes in Obsidian’s standard confirmation dialog.
+
 ### Fixed
 
 - Note Link preserves edits from open tabs and other plugins, leaves code blocks untouched, and keeps links inside their table cells.

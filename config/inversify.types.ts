@@ -19,7 +19,6 @@ const SI = {
     "factory:feature": "",
     "factory:metadata:cache": "",
     "factory:obsidian:active:file": "",
-    "factory:obsidian:modal": "",
     "factory:obsidian:file": "",
     "factory:obsidian:file_modifiable": "",
     "factory:obsidian:meta": "",

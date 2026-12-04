@@ -16,6 +16,8 @@ export const previousSettingNames: Translation = {
 const ru: Translation = {
     validator: "Условие обработки",
     strategy: "Способ обработки",
+    cancel: "Отмена",
+    apply: "Применить",
     documentation: "Документация",
     settings: "Настройки плагина",
     manage: "Настроить",
