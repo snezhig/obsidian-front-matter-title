@@ -1,4 +1,13 @@
 import * as path from "path";
+import { resolveE2eVersions } from "./utils/e2e-versions.mjs";
+
+const [appVersion, installerVersion] = await resolveE2eVersions(
+    process.env.OBSIDIAN_VERSION ?? "latest",
+    process.env.OBSIDIAN_INSTALLER_VERSION
+);
+// Workers reload this config. Keep every spec on the pair selected by the launcher.
+process.env.OBSIDIAN_VERSION = appVersion;
+process.env.OBSIDIAN_INSTALLER_VERSION = installerVersion;
 
 // Headless e2e against a real, downloaded Obsidian (Electron). Runs inside the
 // Dockerfile.e2e image under Xvfb. The Chromium/Electron flags are required to
@@ -18,9 +27,9 @@ export const config: WebdriverIO.Config = {
     capabilities: [
         {
             browserName: "obsidian",
-            browserVersion: "latest",
+            browserVersion: appVersion,
             "wdio:obsidianOptions": {
-                installerVersion: "latest",
+                installerVersion,
                 plugins: ["."],
                 vault: "test/vaults/simple",
             },

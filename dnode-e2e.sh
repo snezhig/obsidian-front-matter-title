@@ -3,7 +3,10 @@
 # Builds the Dockerfile.e2e image, starts Xvfb, and runs the given command
 # (defaults to the e2e suite). .obsidian-cache is mounted via the repo volume
 # so the downloaded Obsidian binaries persist between runs.
+# Clean checkout: git submodule update --init modules/api-provider
+#                 ./dnode.sh npm ci && ./dnode.sh npm run build
 # Usage: ./dnode-e2e.sh            (runs npm run test:e2e)
+#        OBSIDIAN_VERSION=1.13.4 ./dnode-e2e.sh
 #        ./dnode-e2e.sh <cmd...>
 set -e
 
@@ -16,6 +19,7 @@ fi
 
 exec docker run --rm -i \
     -u "$(id -u):$(id -g)" -e HOME=/tmp \
+    -e OBSIDIAN_VERSION="${OBSIDIAN_VERSION:-latest}" \
     --shm-size=1g \
     -w /app -v "$(pwd)":/app \
     "$IMAGE" \

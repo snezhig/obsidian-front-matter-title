@@ -2,6 +2,13 @@ name: Run e2e
 description: Install the Electron/Xvfb system deps and run the Obsidian e2e suite.
 # Expects the repo checked out (with the api-provider submodule), Node set up,
 # `npm ci` and `npm run build` already done by the caller.
+inputs:
+  app:
+    description: Resolved Obsidian app version
+    required: true
+  installer:
+    description: Compatible Obsidian installer version
+    required: true
 runs:
   using: composite
   steps:
@@ -21,8 +28,11 @@ runs:
       uses: actions/cache@v4
       with:
         path: .obsidian-cache
-        key: obsidian-cache-${{ runner.os }}
+        key: obsidian-cache-${{ runner.os }}-${{ runner.arch }}-${{ inputs.app }}-${{ inputs.installer }}
 
     - name: Run e2e under Xvfb
       shell: bash
+      env:
+        OBSIDIAN_VERSION: ${{ inputs.app }}
+        OBSIDIAN_INSTALLER_VERSION: ${{ inputs.installer }}
       run: xvfb-run -a npm run test:e2e

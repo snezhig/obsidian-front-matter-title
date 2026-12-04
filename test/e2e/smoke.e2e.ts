@@ -3,6 +3,16 @@ import { browser, $, expect } from "@wdio/globals";
 const PLUGIN_ID = "obsidian-front-matter-title-plugin";
 
 describe("Front Matter Title — smoke on real Obsidian", function () {
+    it("runs the selected Obsidian app and installer", async function () {
+        const actual = await browser.executeObsidian(({ obsidian }) => ({
+            app: obsidian.apiVersion,
+            installer: (window as any).electron.remote.app.getVersion(),
+        }));
+        console.log(`[e2e] Obsidian ${actual.app}, installer ${actual.installer}`);
+        expect(actual.app).toBe(browser.getObsidianVersion());
+        expect(actual.installer).toBe(browser.getObsidianInstallerVersion());
+    });
+
     it("boots without crashing and the plugin is loaded", async function () {
         const loaded = await browser.executeObsidian(({ app }, id) => {
             // @ts-expect-error plugins is part of the internal app API
