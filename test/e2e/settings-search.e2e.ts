@@ -320,9 +320,35 @@ describe("Front Matter Title — native settings search", function () {
         ).toEqual(expected);
         await openSettings(true);
         await search("перехваченных ошибках", "Отладочная информация");
+        await search("Boot delay", "Задержка запуска");
+        await search("Explorer", "Файловый менеджер");
+        await search("Проводник", "Файловый менеджер");
+        await search("Note Link", "Note Link");
+        await search("Ссылки в заметке", "Note Link");
+        for (const query of ["Function V2", "Функция V2", "Функция", "Замена"]) {
+            await search(query, "Обработчик заголовка");
+        }
+        const modes = await browser.executeObsidian(({ app }) => {
+            const doc: Document = (app as any).setting.searchComponent.inputEl.ownerDocument;
+            const row = doc.activeElement.closest(".setting-item");
+            const select = row.querySelector<HTMLSelectElement>('select:not([aria-hidden="true"])');
+            return Array.from(select.options, option => option.text);
+        });
+        expect(modes).toEqual(["Отключён", "Replace", "Function", "Function V2"]);
+        await search("Index note filename", "Имя индексной заметки");
         await search("Имя индексной заметки", "Имя индексной заметки");
         await closeSettings();
         expect(await counts()).toEqual({ saves: 0, reloads: 0 });
         expect(read()).toEqual(expected);
+    });
+
+    it("opens the processor selector by its Chinese and English mode names", async function () {
+        await browser.execute(() => localStorage.setItem("language", "zh"));
+        await browser.reloadObsidian();
+        await openSettings(true);
+        for (const query of ["函数", "Function", "替换", "Replace"]) {
+            await search(query, "处理器");
+        }
+        await closeSettings();
     });
 });

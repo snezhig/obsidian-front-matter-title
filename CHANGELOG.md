@@ -10,7 +10,7 @@ At release time, rename `## Unreleased` to the version being released.
 
 ### Added
 
-- Find plugin settings by name or description in Obsidian’s settings search.
+- Find plugin settings by name or description in Obsidian’s settings search. Search also recognizes English names, translated processor modes, and former Russian labels.
 
 ### Fixed
 
