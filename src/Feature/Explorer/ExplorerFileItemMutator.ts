@@ -1,39 +1,41 @@
 import { TFileExplorerItem } from "obsidian";
 import { ResolverInterface } from "@src/Resolver/Interfaces";
 import { injectable } from "inversify";
+import FunctionReplacer from "@src/Utils/FunctionReplacer";
 import { resolveExplorerTitle } from "./resolveExplorerTitle";
 
 @injectable()
 export class ExplorerFileItemMutator {
-    constructor(
-        private readonly item: TFileExplorerItem,
-        private readonly resolver: ResolverInterface,
-        private readonly indexNoteName: string | null = null
-    ) {
-        item.updateTitle = this.updateTitle.bind(this);
-        item.startRename = this.startRename.bind(this);
+    private readonly updateTitle: FunctionReplacer<TFileExplorerItem, "updateTitle", null>;
+    private readonly startRename: FunctionReplacer<TFileExplorerItem, "startRename", null>;
+
+    constructor(item: TFileExplorerItem, resolver: ResolverInterface, indexNoteName: string | null = null) {
+        this.updateTitle = FunctionReplacer.create(
+            item,
+            "updateTitle",
+            null,
+            function (this: TFileExplorerItem, _unused, args, vanilla) {
+                if (this.view?.fileBeingRenamed === this.file) return;
+                vanilla.apply(this, args);
+                const title = resolveExplorerTitle(this.file, resolver, indexNoteName);
+                if (title?.length) this.innerEl.setText(title);
+            }
+        );
+        this.startRename = FunctionReplacer.create(
+            item,
+            "startRename",
+            null,
+            function (this: TFileExplorerItem, _unused, args, vanilla) {
+                this.innerEl.setText(this.getTitle());
+                return vanilla.apply(this, args);
+            }
+        );
+        this.updateTitle.enable();
+        this.startRename.enable();
     }
 
-    public destroy() {
-        this.item.updateTitle = this.getProto().updateTitle;
-        this.item.startRename = this.getProto().startRename;
-    }
-
-    private getProto(): TFileExplorerItem {
-        return Object.getPrototypeOf(this.item);
-    }
-
-    private updateTitle() {
-        if (this.item.view?.fileBeingRenamed === this.item.file) {
-            return;
-        }
-        this.getProto().updateTitle.call(this.item);
-        const title = resolveExplorerTitle(this.item.file, this.resolver, this.indexNoteName);
-        title?.length > 0 && this.item.innerEl.setText(title);
-    }
-
-    private startRename() {
-        this.item.innerEl.setText(this.item.getTitle());
-        return this.getProto().startRename.call(this.item);
+    public destroy(): void {
+        this.updateTitle.disable();
+        this.startRename.disable();
     }
 }

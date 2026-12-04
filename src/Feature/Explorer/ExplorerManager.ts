@@ -7,25 +7,27 @@ import AbstractManager from "@src/Feature/AbstractManager";
 import { ExplorerFileItemMutator } from "./ExplorerFileItemMutator";
 import { ResolverInterface } from "@src/Resolver/Interfaces";
 import ExplorerSort from "@src/Feature/Explorer/ExplorerSort";
-import { State } from "@src/Feature/Explorer/Types";
 import EventDispatcherInterface from "@src/Components/EventDispatcher/Interfaces/EventDispatcherInterface";
 import { AppEvents } from "@src/Types";
 import LoggerInterface from "@src/Components/Debug/LoggerInterface";
 import ListenerRef from "@src/Components/EventDispatcher/Interfaces/ListenerRef";
-import Event from "@src/Components/EventDispatcher/Event";
 import { SettingsFeature } from "@src/Settings/SettingsType";
+
+interface ExplorerPane {
+    modified: Map<TFileExplorerItem, ExplorerFileItemMutator>;
+    sort: ReturnType<ExplorerSort["attach"]> | null;
+    observer: MutationObserver | null;
+    treeChanged: boolean;
+}
 
 @injectable()
 export default class ExplorerManager extends AbstractManager {
-    private explorerView: TFileExplorerView = null;
-    private modified = new WeakMap<TFileExplorerItem, ExplorerFileItemMutator>();
-    private state: State = State.Disabled;
-    private sort: ExplorerSort = null;
+    private readonly panes = new Map<TFileExplorerView, ExplorerPane>();
+    private enabled = false;
+    private readonly sort: ExplorerSort | null;
     private refs: ListenerRef<keyof AppEvents>[] = [];
-    private observer: MutationObserver = null;
     private refreshTimer: number = null;
     private readonly indexNoteName: string | null;
-    private treeChanged = false;
 
     constructor(
         @inject(SI["facade:obsidian"])
@@ -57,33 +59,26 @@ export default class ExplorerManager extends AbstractManager {
         return Feature.Explorer;
     }
 
-    private setState(state: State) {
-        this.state = state;
-    }
     getId(): Feature {
         return Feature.Explorer;
     }
 
     isEnabled(): boolean {
-        return this.state !== State.Disabled;
+        return this.enabled;
     }
 
     protected doDisable() {
-        this.setState(State.Disabled);
+        this.enabled = false;
         this.refs.forEach(ref => this.dispatcher.removeListener(ref));
         this.refs = [];
-        this.treeChanged = false;
         if (this.refreshTimer !== null) {
             window.clearTimeout(this.refreshTimer);
             this.refreshTimer = null;
         }
-        this.observer?.disconnect();
-        this.observer = null;
-        if (this.explorerView) {
-            this.restoreTitles();
-            this.explorerView = null;
+        for (const [view, pane] of this.panes) {
+            this.detach(view, pane);
+            if (pane.sort) view.requestSort();
         }
-        this.sort?.stop();
     }
 
     protected doEnable() {
@@ -91,110 +86,135 @@ export default class ExplorerManager extends AbstractManager {
             this.logger.info(`internal plugin ${Plugins.FileExplorer} is not enabled`);
             return;
         }
-        this.setState(State.WaitForActiveLeaf);
+        this.enabled = true;
         this.refs = [
             this.dispatcher.addListener({ name: "layout:change", cb: () => this.queueRefresh() }),
             this.dispatcher.addListener({ name: "active:leaf:change", cb: () => this.queueRefresh() }),
+            this.dispatcher.addListener({
+                name: "file:delete",
+                cb: e => {
+                    if (this.indexNoteName) this.updateIndexParents([e.get().path]);
+                    // Rows inside collapsed folders can disappear without a DOM mutation.
+                    for (const pane of this.panes.values()) pane.treeChanged = true;
+                    this.queueRefresh();
+                },
+            }),
         ];
         if (this.indexNoteName) {
             this.refs.push(
-                this.dispatcher.addListener({ name: "file:delete", cb: e => this.updateIndexParents([e.get().path]) }),
                 this.dispatcher.addListener({
                     name: "file:rename",
                     cb: e => this.updateIndexParents([e.get().old, e.get().actual]),
                 })
             );
         }
-        this.getExplorerView();
+        this.refreshLayout();
     }
 
     protected async doRefresh(): Promise<{ [p: string]: boolean }> {
-        Object.values(this.getExplorerFileItems()).forEach(item => this.updateItem(item));
+        this.syncViews();
+        for (const [view, pane] of this.panes) {
+            this.refreshItems(view, pane);
+        }
         return {};
     }
 
     protected async doUpdate(path: string): Promise<boolean> {
-        const items = this.getExplorerFileItems();
-        const item = items[path];
-        if (item) {
-            this.updateItem(item);
+        let updated = false;
+        for (const [view, pane] of this.panes) {
+            const item = view.fileItems[path];
+            const parent = this.getIndexParent(path, view.fileItems);
+            if (item) this.updateItem(item, pane);
+            if (parent) this.updateItem(parent, pane);
+            if (item || parent) {
+                updated = true;
+                if (pane.sort) view.requestSort();
+            }
         }
-        const parent = this.getIndexParent(path, items);
-        if (parent) {
-            this.updateItem(parent);
-        }
-        return !!(item || parent);
+        return updated;
     }
 
-    private getExplorerView(): TFileExplorerView | null {
-        // A collapsed mobile drawer keeps its Explorer. Reopening it may not emit a layout change.
-        const leaves = this.facade.getLeavesOfType<TFileExplorerLeaf>(Leaves.FE).filter(leaf => leaf?.view?.fileItems);
-        const view =
-            leaves.find(leaf => leaf.isVisible())?.view ??
-            leaves.find(leaf => leaf.view === this.explorerView)?.view ??
-            leaves[0]?.view ??
-            null;
-        if (view === this.explorerView) {
-            return view;
+    private syncViews(): void {
+        // Deferred leaves have no fileItems yet. Loaded Explorers stay active in a collapsed mobile drawer.
+        const views = new Set(
+            this.facade
+                .getLeavesOfType<TFileExplorerLeaf>(Leaves.FE)
+                .map(leaf => leaf?.view)
+                .filter(view => view?.fileItems)
+        );
+        for (const [view, pane] of this.panes) {
+            if (!views.has(view)) this.detach(view, pane);
         }
-        this.observer?.disconnect();
-        this.observer = null;
-        if (this.explorerView) {
-            this.restoreTitles();
-            this.sort?.stop();
+        for (const view of views) {
+            if (this.panes.has(view)) continue;
+            const pane: ExplorerPane = {
+                modified: new Map(),
+                sort: this.sort?.attach(view, this.indexNoteName),
+                observer: null,
+                treeChanged: true,
+            };
+            this.panes.set(view, pane);
+            pane.observer = this.observeTree(view, pane);
         }
-        this.explorerView = view;
-        this.setState(view ? State.Enabled : State.WaitForActiveLeaf);
-        if (view) {
-            this.sort?.start(view, this.indexNoteName);
-            this.observeTree(view);
-        }
-        return view;
     }
 
-    private queueRefresh(treeChanged = false): void {
-        if (!this.isEnabled()) {
-            return;
+    private detach(view: TFileExplorerView, pane: ExplorerPane): void {
+        pane.observer?.disconnect();
+        pane.sort?.disable();
+        for (const [item, mutator] of pane.modified) {
+            mutator.destroy();
+            if (view.fileBeingRenamed !== item.file) item.updateTitle();
         }
-        this.treeChanged ||= treeChanged;
-        if (this.refreshTimer !== null) {
-            return;
+        this.panes.delete(view);
+    }
+
+    private refreshItems(view: TFileExplorerView, pane: ExplorerPane, onlyNew = false): void {
+        pane.treeChanged = false;
+        const items = new Set(Object.values(view.fileItems));
+        for (const [item, mutator] of pane.modified) {
+            if (!items.has(item)) {
+                mutator.destroy();
+                pane.modified.delete(item);
+            }
         }
+        const previousSize = pane.modified.size;
+        for (const item of items) {
+            if (!onlyNew || !pane.modified.has(item)) this.updateItem(item, pane);
+        }
+        if (pane.sort && (!onlyNew || pane.modified.size !== previousSize)) view.requestSort();
+    }
+
+    private refreshLayout(): void {
+        this.syncViews();
+        for (const [view, pane] of this.panes) {
+            if (pane.treeChanged) this.refreshItems(view, pane, true);
+        }
+    }
+
+    private queueRefresh(): void {
+        if (!this.enabled || this.refreshTimer !== null) return;
         this.refreshTimer = window.setTimeout(() => {
             this.refreshTimer = null;
-            const refreshTree = this.treeChanged;
-            this.treeChanged = false;
-            Promise.resolve()
-                .then(async () => {
-                    if (!this.isEnabled()) {
-                        return;
-                    }
-                    const previous = this.explorerView;
-                    this.getExplorerView();
-                    // Normal layout changes should not rerender the whole file list.
-                    if (refreshTree || previous !== this.explorerView) {
-                        await this.refresh();
-                        if (this.isEnabled()) {
-                            this.dispatcher.dispatch("manager:refresh", new Event({ id: Feature.Explorer }));
-                        }
-                    }
-                })
-                .catch(e => this.logger.log(e));
+            try {
+                this.refreshLayout();
+            } catch (e) {
+                this.logger.log(e);
+            }
         }, 0);
     }
 
-    private observeTree(view: TFileExplorerView): void {
+    private observeTree(view: TFileExplorerView, pane: ExplorerPane): MutationObserver | null {
         const container = view.containerEl;
         const Observer = container?.ownerDocument?.defaultView?.MutationObserver;
         if (!Observer) {
-            return;
+            return null;
         }
-        this.observer = new Observer(records => {
+        const observer = new Observer(records => {
             // Native tree reloads replace file items without metadata changes.
             // Ignore title text mutations from our own rendering to avoid a loop.
             if (
                 records.some(record =>
-                    Array.from(record.addedNodes).some(
+                    [...Array.from(record.addedNodes), ...Array.from(record.removedNodes)].some(
                         node =>
                             node.nodeType === 1 &&
                             ((node as Element).matches(".nav-file, .nav-folder") ||
@@ -202,14 +222,12 @@ export default class ExplorerManager extends AbstractManager {
                     )
                 )
             ) {
-                this.queueRefresh(true);
+                pane.treeChanged = true;
+                this.queueRefresh();
             }
         });
-        this.observer.observe(container, { childList: true, subtree: true });
-    }
-
-    private getExplorerFileItems(): { [K: string]: TFileExplorerItem } {
-        return this.getExplorerView()?.fileItems ?? {};
+        observer.observe(container, { childList: true, subtree: true });
+        return observer;
     }
 
     private getIndexParent(path: string, items: TFileExplorerView["fileItems"]): TFileExplorerItem | undefined {
@@ -220,38 +238,23 @@ export default class ExplorerManager extends AbstractManager {
     }
 
     private updateIndexParents(paths: string[]): void {
-        const items = this.getExplorerFileItems();
-        const parents = paths.map(path => this.getIndexParent(path, items)).filter(Boolean);
-        if (parents.length) {
-            new Set(parents).forEach(item => this.updateItem(item));
-            if (this.sort) {
-                this.explorerView.requestSort();
+        for (const [view, pane] of this.panes) {
+            const parents = paths.map(path => this.getIndexParent(path, view.fileItems)).filter(Boolean);
+            if (parents.length) {
+                new Set(parents).forEach(item => this.updateItem(item, pane));
+                if (pane.sort) view.requestSort();
             }
         }
     }
 
-    private updateItem(item: TFileExplorerItem): void {
+    private updateItem(item: TFileExplorerItem, pane: ExplorerPane): void {
         const showFolderTitle = this.indexNoteName && item.file instanceof TFolder && !item.file.isRoot();
         if (!(item.file instanceof TFile) && !showFolderTitle) {
             return;
         }
-        if (!this.modified.has(item)) {
-            this.modified.set(item, this.factory(item, this.resolver, this.indexNoteName));
+        if (!pane.modified.has(item)) {
+            pane.modified.set(item, this.factory(item, this.resolver, this.indexNoteName));
         }
         item.updateTitle();
-    }
-
-    private restoreTitles(): void {
-        Object.values(this.explorerView.fileItems).map(this.restore.bind(this));
-    }
-
-    private restore(item: TFileExplorerItem): boolean {
-        if (this.modified.has(item)) {
-            this.modified.get(item).destroy();
-            item.updateTitle();
-            this.modified.delete(item);
-            return true;
-        }
-        return false;
     }
 }

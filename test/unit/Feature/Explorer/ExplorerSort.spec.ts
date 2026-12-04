@@ -1,119 +1,56 @@
-import { mock, MockProxy } from "jest-mock-extended";
-import { TFileExplorerItem, TFileExplorerView, TFolder } from "obsidian";
-import ObsidianFacade from "../../../../src/Obsidian/ObsidianFacade";
+import { mock } from "jest-mock-extended";
+import { TFile, TFileExplorerItem, TFileExplorerView, TFolder } from "obsidian";
+import LoggerInterface from "@src/Components/Debug/LoggerInterface";
 import ExplorerSort from "@src/Feature/Explorer/ExplorerSort";
-import ExplorerViewUndefined from "@src/Feature/Explorer/ExplorerViewUndefined";
-import EventDispatcherInterface, {
-    Callback,
-} from "../../../../src/Components/EventDispatcher/Interfaces/EventDispatcherInterface";
-import { AppEvents } from "@src/Types";
 import FeatureService from "@src/Feature/FeatureService";
 import { ResolverInterface } from "@src/Resolver/Interfaces";
-import LoggerInterface from "@src/Components/Debug/LoggerInterface";
-import { FunctionReplacerFactory } from "@config/inversify.factory.types";
-import FunctionReplacer from "../../../../src/Utils/FunctionReplacer";
-import Event from "@src/Components/EventDispatcher/Event";
-import { Feature } from "@src/Enum";
+import FunctionReplacer from "@src/Utils/FunctionReplacer";
 
-let facade: MockProxy<ObsidianFacade>;
-let callback: Callback<AppEvents[keyof AppEvents]>;
-let dispatcher: MockProxy<EventDispatcherInterface<any>>;
-let refs: [any?, any?];
-let featureService: MockProxy<FeatureService>;
-let sort: ExplorerSort;
-let view: MockProxy<TFileExplorerView>;
-let replacerFactory: jest.Mock<
-    ReturnType<FunctionReplacerFactory<TFileExplorerView, "getSortedFolderItems", ExplorerSort>>
->;
-
-beforeEach(() => {
-    refs = [];
-    facade = mock<ObsidianFacade>();
-    dispatcher = mock<EventDispatcherInterface<any>>();
-    dispatcher.addListener.mockImplementation(({ name, cb }) => {
-        callback = cb;
-        const ref = { getName: () => name };
-        refs.push(ref);
-        return ref;
+it("patches only the receiving explorer and restores inherited and own sort methods independently", () => {
+    const file = Object.assign(new TFile(), { path: "note.md" });
+    const folder = Object.assign(new TFolder(), { children: [file] });
+    const native = jest.fn(function (this: TFileExplorerView, parent: TFolder) {
+        return parent.children.map(child => this.fileItems[child.path]);
     });
-    featureService = mock<FeatureService>();
-    featureService.createResolver.mockReturnValue(mock<ResolverInterface>());
-    view = mock<TFileExplorerView>();
-    replacerFactory = jest.fn();
-    // @ts-ignore
-    view.requestSort = jest.fn();
-    sort = new ExplorerSort(mock<LoggerInterface>(), facade, dispatcher, featureService, replacerFactory);
-});
+    const proto = { getSortedFolderItems: native };
+    function view(order: string): TFileExplorerView {
+        return Object.assign(Object.create(proto), {
+            sortOrder: order,
+            fileItems: { [file.path]: mock<TFileExplorerItem>({ file }) },
+        });
+    }
+    const first = view("byModifiedTime");
+    const second = view("alphabetical");
+    const ownSort = jest.fn();
+    second.getSortedFolderItems = ownSort;
+    const service = mock<FeatureService>();
+    service.createResolver.mockReturnValue(mock<ResolverInterface>());
+    const sort = new ExplorerSort(mock<LoggerInterface>(), service, FunctionReplacer.tryCreate);
+    const firstPatch = sort.attach(first, null);
+    const secondPatch = sort.attach(second, null);
 
-describe("ExplorerSort", () => {
-    test("should be stopped by default", () => expect(sort.isStarted()).toBeFalsy());
-
-    test("should throw exception because there is no explorer", () => {
-        expect(() => sort.start()).toThrow(ExplorerViewUndefined);
+    expect(proto.getSortedFolderItems).toBe(native);
+    const lateSort = jest.fn(function (this: TFileExplorerView, parent: TFolder) {
+        return native.call(this, parent);
     });
+    proto.getSortedFolderItems = lateSort;
+    expect(first.getSortedFolderItems(folder)[0]).toBe(first.fileItems[file.path]);
+    expect(lateSort.mock.contexts).toEqual([first]);
+    expect(lateSort).toHaveBeenCalledWith(folder);
+    expect(native.mock.contexts).toEqual([first]);
+    expect(second.getSortedFolderItems(folder)[0]).toBe(second.fileItems[file.path]);
+    expect(ownSort).not.toHaveBeenCalled();
 
-    describe("with view", () => {
-        beforeEach(() => {
-            facade.getViewsOfType.mockReturnValue([view]);
-        });
+    firstPatch.disable();
+    expect(Object.hasOwn(first, "getSortedFolderItems")).toBe(false);
+    expect(first.getSortedFolderItems).toBe(lateSort);
+    expect(second.getSortedFolderItems(folder)[0]).toBe(second.fileItems[file.path]);
 
-        test("uses the new view when restarted after workspace restoration", () => {
-            sort.start();
-            sort.stop();
-            const replacement = mock<TFileExplorerView>();
-            sort.start(replacement);
-            callback(new Event({ id: Feature.Explorer, result: true }));
-
-            expect(view.requestSort).toHaveBeenCalledTimes(1);
-            expect(replacement.requestSort).toHaveBeenCalledTimes(1);
-        });
-
-        describe("with explorer item", () => {
-            let replacer: FunctionReplacer<TFileExplorerView, "getSortedFolderItems", ExplorerSort>;
-            let item: TFileExplorerItem;
-            beforeEach(() => {
-                item = mock<TFileExplorerItem>();
-                item.file = new TFolder();
-                replacer = mock<FunctionReplacer<TFileExplorerView, "getSortedFolderItems", ExplorerSort>>();
-                replacerFactory.mockImplementationOnce(() => replacer);
-            });
-
-            afterEach(() => {
-                expect(dispatcher.addListener).toHaveBeenCalledWith({ name: "manager:update", cb: expect.anything() });
-                expect(dispatcher.addListener).toHaveBeenCalledWith({ name: "manager:refresh", cb: expect.anything() });
-                expect(dispatcher.addListener).toHaveBeenCalledTimes(2);
-            });
-
-            test("Should create function replacer without delay, because there is folder item", () => {
-                view.fileItems["mock"] = item;
-                sort.start();
-                expect(replacerFactory).toHaveBeenCalled();
-                expect(replacer.enable).toHaveBeenCalled();
-            });
-
-            test("should not trigger vanilla sort because event is not suitable", () => {
-                view.fileItems["mock"] = item;
-                sort.start();
-                callback(new Event({ id: Feature.Explorer, result: false }));
-                callback(new Event({ id: Feature.Tab, result: false }));
-                expect(view.requestSort).not.toHaveBeenCalled();
-            });
-
-            test("should trigger requestSort because event is suitable", () => {
-                view.fileItems["mock"] = item;
-                sort.start();
-                callback(new Event({ id: Feature.Explorer, result: true }));
-                expect(view.requestSort).toHaveBeenCalledTimes(1);
-            });
-
-            test("should disable replacer and remove listener after stop", () => {
-                view.fileItems["mock"] = item;
-                sort.start();
-                sort.stop();
-                expect(replacer.disable).toHaveBeenCalled();
-                expect(dispatcher.removeListener).toHaveBeenCalledWith(refs[0]);
-                expect(dispatcher.removeListener).toHaveBeenCalledWith(refs[1]);
-            });
-        });
-    });
+    second.sortOrder = "byModifiedTime";
+    second.getSortedFolderItems(folder);
+    expect(ownSort.mock.contexts).toEqual([second]);
+    expect(ownSort).toHaveBeenCalledWith(folder);
+    expect(lateSort).toHaveBeenCalledTimes(1);
+    secondPatch.disable();
+    expect(second.getSortedFolderItems).toBe(ownSort);
 });

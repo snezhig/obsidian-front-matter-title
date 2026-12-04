@@ -10,6 +10,7 @@ At release time, rename `## Unreleased` to the version being released.
 
 ### Fixed
 
+- Each open File Explorer shows note titles and keeps its own sort order.
 - Search results keep their note titles when you reopen Search or use it in another window.
 
 ## 4.4.2

@@ -50,60 +50,57 @@ describe("ExplorerManager", () => {
 
     it("should start the explorer feature", () => {
         const leafMock = mock<TFileExplorerLeaf>({ view: mock<TFileExplorerView>() as any });
-        leafMock.isVisible.mockReturnValue(true);
         facadeMock.getLeavesOfType.mockReturnValue([leafMock]);
         explorerManager.enable();
 
         expect(explorerManager.isEnabled()).toBe(true);
-        expect(leafMock.isVisible).toHaveBeenCalled();
     });
 
-    it("uses a visible explorer when other explorers are hidden", () => {
+    it("attaches sorting to both loaded explorers even when one is hidden", () => {
         const hidden = mock<TFileExplorerLeaf>();
         const visible = mock<TFileExplorerLeaf>();
+        hidden.isVisible.mockReturnValue(false);
+        hidden.view = mock<TFileExplorerView>({ fileItems: {} });
         visible.isVisible.mockReturnValue(true);
-        visible.view = mock<TFileExplorerView>();
+        visible.view = mock<TFileExplorerView>({ fileItems: {} });
         facadeMock.getLeavesOfType.mockReturnValue([hidden, visible]);
 
         explorerManager.enable();
 
-        expect(explorerSortMock.start).toHaveBeenCalledWith(visible.view, null);
+        expect(explorerSortMock.attach).toHaveBeenCalledWith(hidden.view, null);
+        expect(explorerSortMock.attach).toHaveBeenCalledWith(visible.view, null);
     });
 
     it("should stop the explorer feature", () => {
         const explorerViewMock = mockDeep<TFileExplorerView>();
         const explorerLeafMock = mock<TFileExplorerLeaf>({ view: explorerViewMock as any });
-        explorerLeafMock.isVisible.mockReturnValue(true);
         facadeMock.getLeavesOfType.mockReturnValue([explorerLeafMock]);
 
         explorerManager.enable();
         explorerManager.disable();
 
         expect(explorerManager.isEnabled()).toBe(false);
-        expect(explorerLeafMock.isVisible).toHaveBeenCalled();
     });
 
     it("doRefresh should update titles of all file items", async () => {
         const explorerViewMock = mock<TFileExplorerView>();
         const explorerLeafMock = mock<TFileExplorerLeaf>({ view: explorerViewMock as any });
-        explorerLeafMock.isVisible.mockReturnValue(true);
         const fileItemMock = mock<TFileExplorerItem>();
         fileItemMock.file = new TFile();
         explorerViewMock.fileItems = { path: fileItemMock };
         facadeMock.getLeavesOfType.mockReturnValue([explorerLeafMock]);
 
         explorerManager.enable();
+        fileItemMock.updateTitle.mockClear();
         await explorerManager.refresh();
 
         expect(factory).toHaveBeenCalledWith(fileItemMock, resolver, null);
         expect(fileItemMock.updateTitle).toHaveBeenCalled();
-        expect(explorerLeafMock.isVisible).toHaveBeenCalled();
     });
 
     it("doUpdate should update the title of a specific file item", async () => {
         const explorerViewMock = mock<TFileExplorerView>();
         const explorerLeafMock = mock<TFileExplorerLeaf>({ view: explorerViewMock as any });
-        explorerLeafMock.isVisible.mockReturnValue(true);
         const file = new TFile();
         const fileItemMOck = mock<TFileExplorerItem>();
         fileItemMOck.file = file;
@@ -114,13 +111,14 @@ describe("ExplorerManager", () => {
         facadeMock.getLeavesOfType.mockReturnValue([explorerLeafMock]);
 
         explorerManager.enable();
+        fileItemMOck.updateTitle.mockClear();
+        secondFileItemMOck.updateTitle.mockClear();
         const result = await explorerManager.update(path);
 
         expect(result).toBe(true);
         expect(factory).toHaveBeenCalledWith(fileItemMOck, resolver, null);
         expect(fileItemMOck.updateTitle).toHaveBeenCalled();
         expect(secondFileItemMOck.updateTitle).not.toHaveBeenCalled();
-        expect(explorerLeafMock.isVisible).toHaveBeenCalled();
     });
 
     it("updates the parent of an index note even when the note has no Explorer item", async () => {
@@ -138,10 +136,10 @@ describe("ExplorerManager", () => {
         view.fileItems = { "projects/p042": folder };
         const leaf = mock<TFileExplorerLeaf>();
         leaf.view = view;
-        leaf.isVisible.mockReturnValue(true);
         facadeMock.getLeavesOfType.mockReturnValue([leaf]);
         explorerManager.enable();
 
+        folder.updateTitle.mockClear();
         expect(await explorerManager.update("projects/p042/index.md")).toBe(false);
         expect(folder.updateTitle).not.toHaveBeenCalled();
         expect(await explorerManager.update("projects/p042/overview.md")).toBe(true);
@@ -154,13 +152,11 @@ describe("ExplorerManager", () => {
         explorerLeafMock.view.fileItems = {};
         const path = "test/path";
         facadeMock.getLeavesOfType.mockReturnValue([explorerLeafMock]);
-        explorerLeafMock.isVisible.mockReturnValue(false);
 
         explorerManager.enable();
         const result = await explorerManager.update(path);
 
         expect(result).toBe(false);
-        expect(explorerLeafMock.isVisible).toHaveBeenCalled();
     });
 
     it("waits for an explorer when there is no view yet", () => {
@@ -168,7 +164,7 @@ describe("ExplorerManager", () => {
 
         expect(() => explorerManager.enable()).not.toThrow();
         expect(explorerManager.isEnabled()).toBe(true);
-        expect(explorerSortMock.start).not.toHaveBeenCalled();
+        expect(explorerSortMock.attach).not.toHaveBeenCalled();
     });
 
     // Coverage for exceptional cases
@@ -186,18 +182,16 @@ describe("ExplorerManager", () => {
         const explorerLeafMock = mock<TFileExplorerLeaf>();
         explorerLeafMock.view = explorerViewMock as any;
         const mutatorMock = mock<ExplorerFileItemMutator>();
+        factory.mockReturnValueOnce(mutatorMock);
+        fileItemMock.file = new TFile();
 
-        explorerLeafMock.isVisible.mockReturnValue(true);
         facadeMock.getLeavesOfType.mockReturnValue([explorerLeafMock]);
         explorerManager.enable();
+        fileItemMock.updateTitle.mockClear();
 
-        // Simulating file modification
-        explorerManager["modified"].set(fileItemMock, mutatorMock);
-
-        explorerManager.disable(); // should trigger restoreTitles
+        explorerManager.disable();
 
         expect(mutatorMock.destroy).toHaveBeenCalled();
         expect(fileItemMock.updateTitle).toHaveBeenCalled();
-        expect(explorerLeafMock.isVisible).toHaveBeenCalled();
     });
 });
