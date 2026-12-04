@@ -1,6 +1,6 @@
 import "reflect-metadata";
 
-import { AppExt, CachedMetadata, editorInfoField, Modal, Notice, Plugin } from "obsidian";
+import { AppExt, CachedMetadata, editorInfoField, Notice, Plugin } from "obsidian";
 import { SettingsEvent, SettingsType } from "@src/Settings/SettingsType";
 import SettingsTab from "@src/Settings/SettingsTab";
 import Storage from "@src/Storage/Storage";
@@ -161,7 +161,6 @@ export default class MetaTitlePlugin extends Plugin implements PluginInterface {
             Object.getPrototypeOf(this.app.workspace.editorSuggest.suggests[0].suggestions).constructor
         );
         Container.bind(SI["factory:obsidian:active:file"]).toFunction(() => this.app.workspace.getActiveFile());
-        Container.bind(SI["factory:obsidian:modal"]).toFunction(() => new Modal(this.app));
     }
 
     private bind() {

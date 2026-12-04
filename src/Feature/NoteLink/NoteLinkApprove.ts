@@ -1,32 +1,35 @@
 import { inject, injectable } from "inversify";
 import SI from "../../../config/inversify.types";
 import { NoteLinkChange } from "./NoteLinkTypes";
-import { Modal } from "obsidian";
+import { App, ConfirmationModal } from "obsidian";
 import { t } from "../../i18n/Locale";
 
 @injectable()
 export default class NoteLinkApprove {
     constructor(
-        @inject(SI["factory:obsidian:modal"])
-        private factory: () => Modal
+        @inject(SI["obsidian:app"])
+        private app: App
     ) {}
 
-    public async request(path: string, changes: NoteLinkChange[]): Promise<boolean> {
-        return new Promise<boolean>(r => {
-            const modal = this.factory();
+    public request(path: string, changes: NoteLinkChange[]): Promise<boolean> {
+        return new Promise(resolve => {
+            const modal = new ConfirmationModal(this.app);
             let approved = false;
-            modal.onClose = () => r(approved);
-            const { contentEl } = modal;
-            contentEl.setText(`Approve changes for ${path}`);
-            contentEl.createEl("ul", null, ul =>
-                changes.forEach(e => ul.createEl("li", { text: `${e.original} => ${e.replace}` }))
+            modal.setCloseCallback(() => resolve(approved));
+            modal.setTitle(`Approve changes for ${path}`);
+            const list = modal.contentEl.createEl("ul");
+            for (const { original, replace } of changes) {
+                list.createEl("li", { text: `${original} → ${replace}` });
+            }
+            modal.addButton(button =>
+                button
+                    .setButtonText(t("apply"))
+                    .setCta()
+                    .onClick(() => {
+                        approved = true;
+                    })
             );
-            const btnContainer = contentEl.createDiv("modal-button-container");
-            btnContainer.createEl("button", { cls: "mod-cta", text: t("apply") }).addEventListener("click", () => {
-                approved = true;
-                modal.close();
-            });
-            btnContainer.createEl("button", { text: t("cancel") }).addEventListener("click", () => modal.close());
+            modal.addCancelButton(t("cancel"));
             modal.open();
         });
     }

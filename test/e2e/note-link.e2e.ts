@@ -24,7 +24,7 @@ async function configure(approval: boolean, strategy: string) {
     await browser.executeObsidianCommand("obsidian-front-matter-title-plugin:ofmt-features-reload");
 }
 
-describe("Front Matter Title — atomic Note Link writes", function () {
+describe("Front Matter Title — Note Link", function () {
     before(async function () {
         await browser.executeObsidian(async ({ app }) => {
             const plugin = (app as any).plugins.getPlugin("obsidian-front-matter-title-plugin");
@@ -41,6 +41,68 @@ describe("Front Matter Title — atomic Note Link writes", function () {
             )
         );
     });
+
+    for (const dismiss of ["Cancel", "Escape", "close button", "backdrop", "window close"]) {
+        it(`dismisses with ${dismiss} and can approve a later edit to the same file`, async function () {
+            await configure(true, "onlyEmpty");
+            const source = `dismiss-${dismiss}.md`;
+            const original = "[[target]] and [[file-dest]]";
+            const main = await browser.getWindowHandle();
+            if (dismiss === "window close") {
+                await browser.executeObsidian(async ({ app }) => {
+                    const leaf = app.workspace.openPopoutLeaf();
+                    await leaf.openFile(app.vault.getFileByPath("target.md"));
+                    app.workspace.setActiveLeaf(leaf, { focus: true });
+                    leaf.getContainer().win.focus();
+                });
+                await browser.waitUntil(() => browser.executeObsidian(() => activeWindow !== window));
+            }
+            await browser.executeObsidian(
+                async ({ app }, source, original) => {
+                    await app.vault.create(source, original);
+                },
+                source,
+                original
+            );
+            if (dismiss === "window close") {
+                const popout = await browser.waitUntil(async () =>
+                    (await browser.getWindowHandles()).find(id => id !== main)
+                );
+                await browser.switchToWindow(popout);
+            }
+            const modal = $(".mod-confirmation .modal");
+            await modal.waitForDisplayed();
+            await expect(modal.$(".modal-title")).toHaveText(`Approve changes for ${source}`);
+            const proposals = modal.$$("li");
+            await expect(proposals).toBeElementsArrayOfSize(2);
+            await expect(proposals[0]).toHaveText("[[target]] → [[target|Cost $&]]");
+            await expect(proposals[1]).toHaveText("[[file-dest]] → [[file-dest|Resolved title]]");
+            await expect(modal.$("button.mod-cta")).toHaveText("Apply");
+            await expect(modal.$("button.mod-cancel")).toHaveText("Cancel");
+
+            if (dismiss === "Cancel") await modal.$("button.mod-cancel").click();
+            if (dismiss === "Escape") await browser.keys("Escape");
+            if (dismiss === "close button") await modal.$(".modal-header-button").click();
+            if (dismiss === "backdrop") await browser.action("pointer").move({ x: 10, y: 80 }).down().up().perform();
+            if (dismiss === "window close") {
+                await browser.closeWindow();
+                await browser.switchToWindow(main);
+            }
+
+            await expect(modal).not.toBeDisplayed();
+            expect(await readNote(source)).toBe(original);
+            await browser.executeObsidian(
+                ({ app }, source) => app.vault.modify(app.vault.getFileByPath(source), "Edited [[target]]"),
+                source
+            );
+            const nextModal = $(".mod-confirmation .modal");
+            await nextModal.waitForDisplayed();
+            await expect(nextModal.$("li")).toHaveText("[[target]] → [[target|Cost $&]]");
+            await nextModal.$("button.mod-cta").click();
+            await browser.waitUntil(async () => (await readNote(source)) === "Edited [[target|Cost $&]]");
+            await expect(nextModal).not.toBeDisplayed();
+        });
+    }
 
     it("asks again after a concurrent edit and preserves the code block, literal title and edited paragraph", async function () {
         await configure(true, "onlyEmpty");
@@ -59,7 +121,7 @@ describe("Front Matter Title — atomic Note Link writes", function () {
         );
         await modal.$("button.mod-cta").click();
         await expect(proposals).toBeElementsArrayOfSize(1);
-        await expect(proposals[0]).toHaveText("[[target]] => [[target|Cost $&]]");
+        await expect(proposals[0]).toHaveText("[[target]] → [[target|Cost $&]]");
         expect(await readNote(path)).toBe(edited);
         await modal.$("button.mod-cta").click();
         await browser.waitUntil(async () => (await readNote(path)) === expected);
@@ -329,5 +391,30 @@ describe("Front Matter Title — atomic Note Link writes", function () {
             actual
         );
         expect(cells).toEqual(["Cost $&", "Ready", "Cost $&", "Ready"]);
+    });
+
+    it("shows localized confirmation buttons in Russian", async function () {
+        await browser.execute(() => localStorage.setItem("language", "ru"));
+        await browser.reloadObsidian();
+        await browser.executeObsidian(async ({ app }) => {
+            await (app as any).plugins.getPlugin("obsidian-front-matter-title-plugin").getDefer().awaitFeatures();
+        });
+        await configure(true, "onlyEmpty");
+        const source = "локализация.md";
+        await browser.executeObsidian(async ({ app }, source) => {
+            await app.vault.create(source, "[[202208251731]]");
+        }, source);
+        const buttons = await browser.waitUntil(() =>
+            browser.executeObsidian(() => {
+                const modal = activeDocument.querySelector(".mod-confirmation .modal");
+                if (!modal) return null;
+                const cancel = modal.querySelector<HTMLButtonElement>("button.mod-cancel");
+                const labels = [modal.querySelector("button.mod-cta").textContent, cancel.textContent];
+                cancel.click();
+                return labels;
+            })
+        );
+        expect(buttons).toEqual(["Применить", "Отмена"]);
+        expect(await readNote(source)).toBe("[[202208251731]]");
     });
 });

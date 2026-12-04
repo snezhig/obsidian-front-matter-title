@@ -1,4 +1,4 @@
-import { MetadataCache, Modal, TFile } from "obsidian";
+import { MetadataCache, TFile } from "obsidian";
 import FunctionReplacer, { FunctionPropertyNames, Implementation } from "@src/Utils/FunctionReplacer";
 
 export type ObsidianFileFactory<T = any> = (path: string) => T;
@@ -11,4 +11,3 @@ export type FunctionReplacerFactory<Target, Method extends FunctionPropertyNames
     args: O,
     implementation: Implementation<Target, Method, O>
 ) => FunctionReplacer<Target, Method, O> | null;
-export type ObsidianModalFactory = () => Modal;
