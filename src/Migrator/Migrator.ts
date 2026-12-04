@@ -35,12 +35,11 @@ export class Migrator {
     }
 
     private v3_8_0(): void {
-        const features = Object.values(Feature);
+        const features: string[] = Object.values(Feature);
         //@ts-ignore
         delete this.config.features["explorer:sort"];
         for (const [k, v] of Object.entries(this.config.templates)) {
-            // @ts-ignore
-            if (features.contains(k)) {
+            if (features.includes(k)) {
                 // @ts-ignore
                 this.config.features[k].templates = v;
                 // @ts-ignore

@@ -92,10 +92,10 @@ export default class FakeTitleElementService {
         original.setAttribute(this.attr.original, id);
         this.elements.set(id, { original, fake: element, events: [...events] });
 
-        if (events.contains("click")) {
+        if (events.includes("click")) {
             this.bindClick(id);
         }
-        if (events.contains("hover")) {
+        if (events.includes("hover")) {
             this.bindHover(id);
         }
 

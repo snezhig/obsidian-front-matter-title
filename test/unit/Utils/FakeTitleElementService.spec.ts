@@ -70,12 +70,8 @@ describe("FakeTitleElementService", () => {
     let container: StubElement;
     let original: StubElement;
 
-    // Obsidian polyfills these on the globals/prototypes at runtime.
     beforeAll(() => {
         (global as any).createEl = () => new StubElement();
-        (Array.prototype as any).contains ??= function (this: unknown[], value: unknown) {
-            return this.includes(value);
-        };
     });
 
     const create = (id: string, on: StubElement = original): StubElement => {

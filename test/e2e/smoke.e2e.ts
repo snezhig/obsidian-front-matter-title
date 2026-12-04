@@ -21,6 +21,20 @@ describe("Front Matter Title — smoke on real Obsidian", function () {
         expect(loaded).toBe(true);
     });
 
+    it("returns the vault file for a file path and null for a folder or missing file", async function () {
+        const results = await browser.executeObsidian(({ app, obsidian }, id) => {
+            const plugin = (app as any).plugins.getPlugin(id);
+            const facade = plugin.container.get(Symbol.for("facade:obsidian"));
+            const file = facade.getTFile("folder/sub-note.md");
+            return {
+                sameFile: file instanceof obsidian.TFile && file === app.vault.getFileByPath("folder/sub-note.md"),
+                folder: facade.getTFile("folder"),
+                missing: facade.getTFile("folder/missing.md"),
+            };
+        }, PLUGIN_ID);
+        expect(results).toEqual({ sameFile: true, folder: null, missing: null });
+    });
+
     it("shows the frontmatter title (not the filename) in the file explorer", async function () {
         // Explorer is enabled via the seeded vault data.json; make sure the
         // explorer leaf is open so its DOM exists.

@@ -1,4 +1,4 @@
-import { moment } from "obsidian";
+import { getLanguage } from "obsidian";
 import en from "./en";
 import ru, { previousSettingNames } from "./ru";
 import i18next from "i18next";
@@ -39,10 +39,9 @@ type DotNot<T> = T extends string
       }[Extract<keyof T, string>];
 
 const defaultLocale = "en";
-const locale = moment.locale();
 
 void i18next.init({
-    lng: locale,
+    lng: getLanguage(),
     fallbackLng: defaultLocale,
     resources: {
         en: { translation: en },
