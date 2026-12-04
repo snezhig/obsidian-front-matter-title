@@ -1,22 +1,28 @@
 name: E2E
 
-# Test release branches, their PR merge results, and master. Other PRs can opt in with a label.
+# Release branches are tested on push. Master and tagged releases call this workflow.
 on:
   push:
-    branches: [master, "release/*"]
+    branches: ["release/*"]
+  workflow_call:
   workflow_dispatch:
   pull_request:
     types: [opened, labeled, synchronize, reopened]
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
   e2e:
     if: >
       github.repository == 'snezhig/obsidian-front-matter-title' &&
-      (github.event_name != 'pull_request' || startsWith(github.head_ref, 'release/') ||
-       contains(github.event.pull_request.labels.*.name, 'e2e'))
+      (github.event_name != 'pull_request' ||
+       contains(github.event.pull_request.labels.*.name, 'e2e') ||
+       (github.event.pull_request.head.repo.full_name != github.repository && startsWith(github.head_ref, 'release/')))
+    concurrency:
+      group: obsidian-e2e-${{ github.sha }}
+      queue: max
     # Pinned to 22.04: the Electron/Obsidian system-deps list (see run-e2e action)
     # is written for jammy package names. Ubuntu 24.04 renamed many of them under
     # the t64 transition (libasound2 -> libasound2t64, etc.), breaking apt-get.
@@ -27,17 +33,28 @@ jobs:
         with:
           submodules: "true"
 
+      - name: Look for a passed suite on this commit
+        id: previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: bash .github/actions/run-e2e/previous-success.sh
+
       - name: Setup Node
+        if: steps.previous.outputs.passed != 'true'
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: "npm"
 
       - name: Install dependencies
+        if: steps.previous.outputs.passed != 'true'
         run: npm ci
 
       - name: Build
+        if: steps.previous.outputs.passed != 'true'
         run: npm run build
 
-      - name: Run e2e
+      - name: Run e2e (${{ github.sha }})
+        if: steps.previous.outputs.passed != 'true'
         uses: ./.github/actions/run-e2e

@@ -35,7 +35,9 @@ jobs:
   pretty:
     needs: validate
     runs-on: ubuntu-latest
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == 'snezhig/obsidian-front-matter-title'
+    if: >-
+      (github.head_ref || github.ref_name) != 'master' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == 'snezhig/obsidian-front-matter-title')
 
     steps:
       - name: Checkout
@@ -51,8 +53,21 @@ jobs:
           # This part is also where you can pass other options, for example:
           prettier_options: --write *.ts *.json src test --ignore-path package-lock.json
 
+  pretty-master:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check formatting
+        run: npm exec --yes --package=prettier@2.8.8 -- prettier --check '*.ts' '*.json' src test '!package-lock.json'
+
   release-version:
-    needs: pretty
+    needs: validate
     if: github.repository == 'snezhig/obsidian-front-matter-title' && github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:
@@ -77,10 +92,19 @@ jobs:
             echo "version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
           fi
 
+  e2e-master:
+    needs: release-version
+    if: needs.release-version.outputs.version == ''
+    uses: ./.github/workflows/e2e.yml
+    permissions:
+      actions: read
+      contents: read
+
   release:
     needs: release-version
     if: needs.release-version.outputs.version != ''
     permissions:
+      actions: read
       contents: write
     uses: ./.github/workflows/release.yml
     with:

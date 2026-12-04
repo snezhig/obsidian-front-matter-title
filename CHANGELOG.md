@@ -6,6 +6,12 @@ compare link. Headings must be `## X.Y.Z` (the version, no `v`) so CI can find t
 
 At release time, rename `## Unreleased` to the version being released.
 
+## Unreleased
+
+### Fixed
+
+- With Backlink enabled, the Links section of the Outgoing links pane shows the configured title of each linked note (#284).
+
 ## 4.4.1
 
 ### Fixed

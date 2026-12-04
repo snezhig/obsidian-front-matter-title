@@ -19,10 +19,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  e2e:
+    uses: ./.github/workflows/e2e.yml
+    permissions:
+      actions: read
+      contents: read
+
   release:
+    needs: e2e
     if: github.repository == 'snezhig/obsidian-front-matter-title'
-    # Pinned to 22.04 to match the e2e system-deps list (run-e2e action); 24.04's
-    # t64 package renames break apt-get for the Electron/Obsidian dependencies.
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout (with api-provider submodule)
@@ -53,9 +58,6 @@ jobs:
 
       - name: Build
         run: npm run build
-
-      - name: Run e2e (gate — a release is not published if e2e fails)
-        uses: ./.github/actions/run-e2e
 
       - name: Build release notes from CHANGELOG.md (+ compare link)
         run: |
