@@ -18,32 +18,23 @@ async function configure(changes: { enabled?: boolean; filename?: string; templa
             ).some(el => el.textContent.trim() === "Explorer")
         )
     );
-    return browser.executeObsidian(({ app, obsidian }, options) => {
+    return browser.executeObsidian(({ app }, options) => {
         const settings = (app as any).setting;
         function row(container: HTMLElement, name: string) {
             return Array.from(container.querySelectorAll(".setting-item")).find(
                 el => el.querySelector(".setting-item-name")?.textContent.trim() === name
             );
         }
-        let modal: InstanceType<typeof obsidian.Modal>;
-        const original = obsidian.Modal.prototype.open;
-        obsidian.Modal.prototype.open = function () {
-            modal = this;
-            return original.call(this);
-        };
-        try {
-            row(settings.activeTab.containerEl, "Explorer").querySelector("button").click();
-        } finally {
-            obsidian.Modal.prototype.open = original;
-        }
-        const toggle = row(modal.contentEl, "Folder titles from index notes").querySelector<HTMLElement>(
-            ".checkbox-container"
-        );
-        const filename = row(modal.contentEl, "Index note filename").querySelector("input");
+        row(settings.activeTab.containerEl, "Manage · Explorer")
+            .querySelector<HTMLElement>(".setting-item-name")
+            .click();
+        const page = settings.getCurrentPageEl();
+        const toggle = row(page, "Folder titles from index notes").querySelector<HTMLElement>(".checkbox-container");
+        const filename = row(page, "Index note filename").querySelector("input");
         const previous = { enabled: toggle.classList.contains("is-enabled"), filename: filename.value };
         if (options.enabled !== undefined && options.enabled !== previous.enabled) toggle.click();
         if (options.sort !== undefined) {
-            const sort = row(modal.contentEl, "Sort").querySelector<HTMLElement>(".checkbox-container");
+            const sort = row(page, "Sort").querySelector<HTMLElement>(".checkbox-container");
             if (options.sort !== sort.classList.contains("is-enabled")) sort.click();
         }
         for (const [name, value] of [
@@ -51,11 +42,10 @@ async function configure(changes: { enabled?: boolean; filename?: string; templa
             ["Main", options.template],
         ]) {
             if (value === undefined) continue;
-            const input = row(modal.contentEl, name).querySelector("input");
+            const input = row(page, name).querySelector("input");
             input.value = value;
             input.dispatchEvent(new Event("input", { bubbles: true }));
         }
-        modal.close();
         settings.close();
         return previous;
     }, changes);

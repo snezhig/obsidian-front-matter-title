@@ -381,9 +381,8 @@ describe("Front Matter Title — documentation screenshots", function () {
         await browser.waitUntil(() =>
             browser.executeObsidian(({ app }) => {
                 const tab = (app as any).setting.activeTab.containerEl as HTMLElement;
-                const manage = Array.from(tab.querySelectorAll(".setting-item"))
-                    .find(el => el.querySelector(".setting-item-name")?.textContent.trim() === "Explorer")
-                    ?.querySelector("button");
+                const manage = Array.from(tab.querySelectorAll<HTMLElement>(".setting-item-name"))
+                    .find(el => el.textContent.trim() === "Manage · Explorer");
                 manage?.click();
                 return !!manage;
             })
@@ -393,7 +392,7 @@ describe("Front Matter Title — documentation screenshots", function () {
         if (settingsWindow) await browser.switchToWindow(settingsWindow);
         await browser.waitUntil(() =>
             browser.execute(() => {
-                const labels = Array.from(document.querySelectorAll(".modal .setting-item-name"));
+                const labels = Array.from(document.querySelectorAll(".setting-item-name"));
                 const setting = (name: string) => labels.find(el => el.textContent.trim() === name)?.closest(".setting-item");
                 const toggle = setting("Folder titles from index notes");
                 const filename = setting("Index note filename");
@@ -411,7 +410,6 @@ describe("Front Matter Title — documentation screenshots", function () {
         );
         await browser.pause(250); // Let the toggle finish sliding before the capture.
         await shotEl("[data-folder-titles-shot]", "ExplorerFolderTitles Manage.png");
-        await browser.keys(["Escape"]);
         await browser.switchToWindow(mainWindow);
         await browser.executeObsidian(({ app }) => (app as any).setting.close());
         await waitForText(folder, "Billing migration");

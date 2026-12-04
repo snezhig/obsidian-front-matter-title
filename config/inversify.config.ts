@@ -3,7 +3,6 @@ import { Container as _Container } from "inversify";
 import SI from "./inversify.types";
 import CreatorModule from "./services/creator.config";
 import bindFeature from "./services/feature.config";
-import bindSettings from "./services/settings.config";
 import processorModule from "./services/processors.config";
 import resolverModule from "./services/resolver.config";
 import apiAdapterModule from "./services/api.adapter.config";
@@ -64,7 +63,6 @@ Container.bind<ListenerInterface>(SI.listener).to(ProcessorListener).whenTargetN
 
 Container.load(CreatorModule);
 bindFeature(Container);
-bindSettings(Container);
 Container.load(processorModule);
 Container.load(resolverModule);
 Container.load(apiAdapterModule);

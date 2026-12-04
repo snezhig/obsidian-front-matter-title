@@ -116,6 +116,7 @@ const en = {
             desc: "Replace shown title in window frame",
         },
     },
+    documentation: "Documentation",
     manage: "Manage",
     template: {
         features: {
