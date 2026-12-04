@@ -23,14 +23,6 @@ declare module "obsidian" {
     export interface TFileExplorerItem {
         file: TFile | TFolder;
         view: TFileExplorerView;
-        /**
-         * @deprecated After Obsidian 1.2.0, use `selfEl` instead.
-         */
-        titleEl?: HTMLDivElement;
-        /**
-         * @deprecated After Obsidian 1.2.0, use `innerEl` instead.
-         */
-        titleInnerEl?: HTMLDivElement;
         selfEl: HTMLDivElement;
         innerEl: HTMLDivElement;
         sort?: () => void;
@@ -59,7 +51,7 @@ declare module "obsidian" {
         view: TFileExplorerView;
     }
 
-    export class TFileExplorerView extends View {
+    export abstract class TFileExplorerView extends View {
         fileItems: {
             [K: string]: TFileExplorerItem;
         };
@@ -68,10 +60,6 @@ declare module "obsidian" {
         requestSort: () => void;
 
         getSortedFolderItems: (folder: TFolder) => TFileExplorerItem[];
-
-        getDisplayText(): string;
-
-        getViewType(): string;
     }
 
     export class GraphNode {
@@ -80,25 +68,17 @@ declare module "obsidian" {
         getDisplayText(): string;
     }
 
-    export class GraphLeaf extends WorkspaceLeaf {
-        view: GraphView;
-    }
-
     export class WorkspaceLeafExt<T extends View = View> extends WorkspaceLeaf {
         id: string;
         view: T;
         isVisible(): boolean;
     }
 
-    export class GraphView extends View {
+    export abstract class GraphView extends View {
         renderer?: {
             nodes?: GraphNode[];
             onIframeLoad(): void;
         };
-
-        getDisplayText(): string;
-
-        getViewType(): string;
     }
 
     export class MarkdownViewExt extends MarkdownView {

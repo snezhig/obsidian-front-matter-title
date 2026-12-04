@@ -10,9 +10,9 @@ export class Notice {
     constructor(public message: string) {}
 }
 
-export const moment = {
-    locale: () => "en",
-};
+export function getLanguage(): string {
+    return "en";
+}
 
 export abstract class TAbstractFile {
     path: string;
@@ -65,8 +65,6 @@ export class Workspace extends EventEmitter {
         this.emit(name, ...data);
     }
 }
-
-export class GraphLeaf {}
 
 export class GraphNode {
     getDisplayText() {}

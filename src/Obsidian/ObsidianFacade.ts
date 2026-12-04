@@ -18,8 +18,7 @@ export default class ObsidianFacade {
     }
 
     public getTFile(path: string): TFile | null {
-        const file = this.app.vault.getAbstractFileByPath(path);
-        return file instanceof TFile ? file : null;
+        return this.app.vault.getFileByPath(path);
     }
 
     public getFileCache(path: string): CachedMetadata | null {
