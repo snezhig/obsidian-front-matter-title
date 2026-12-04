@@ -2,7 +2,7 @@ import { SettingDefinition } from "obsidian";
 import { ProcessorTypes } from "@src/Components/Processor/ProcessorUtils";
 import { ObjectItemInterface } from "@src/Storage/Interfaces";
 import { SettingsType } from "./SettingsType";
-import { t } from "@src/i18n/Locale";
+import { settingLabel, t } from "@src/i18n/Locale";
 import { documentation } from "./documentation";
 
 export function processorSettings(
@@ -27,7 +27,12 @@ export function processorSettings(
     }
     const defs: SettingDefinition[] = [
         {
-            name: t("processor.name"),
+            ...settingLabel(
+                "processor.name",
+                "processor.replace.name",
+                "processor.function.name",
+                "processor.functionV2.name"
+            ),
             desc: description,
             render: setting => {
                 setting.addDropdown(input =>
@@ -48,7 +53,7 @@ export function processorSettings(
     if (current === ProcessorTypes.Replace) {
         for (const [i, field] of (["pattern", "flags", "replacement"] as const).entries()) {
             defs.push({
-                name: t(`processor.replace.${field}.name`),
+                ...settingLabel(`processor.replace.${field}.name`),
                 desc: t(`processor.replace.${field}.desc`),
                 render: setting => {
                     setting.addText(input =>
@@ -65,7 +70,7 @@ export function processorSettings(
     } else if (current === ProcessorTypes.Function || current === ProcessorTypes.FunctionV2) {
         const param = current === ProcessorTypes.Function ? "title" : "obj";
         defs.push({
-            name: options[current],
+            ...settingLabel(`processor.${current}.name`),
             desc: `${t(`processor.${current}.desc`)} new Function('${param}', #${t(
                 `processor.${current}.valueDesc`
             )}#)`,

@@ -1,7 +1,7 @@
 import { SettingDefinition, TextComponent } from "obsidian";
 import { ObjectItemInterface } from "@src/Storage/Interfaces";
 import { SettingsType } from "./SettingsType";
-import { t } from "@src/i18n/Locale";
+import { settingLabel, t } from "@src/i18n/Locale";
 
 export function ruleSettings(rules: ObjectItemInterface<SettingsType["rules"]>): SettingDefinition[] {
     const paths = rules.get("paths");
@@ -13,7 +13,7 @@ export function ruleSettings(rules: ObjectItemInterface<SettingsType["rules"]>):
 
     return [
         {
-            name: t("rule.path.name"),
+            ...settingLabel("rule.path.name"),
             get desc() {
                 return t(`rule.path.${mode.value()}.desc`);
             },
@@ -36,7 +36,7 @@ export function ruleSettings(rules: ObjectItemInterface<SettingsType["rules"]>):
             },
         },
         {
-            name: t("rule.delimiter.name"),
+            ...settingLabel("rule.delimiter.name"),
             desc: t("rule.delimiter.desc"),
             render: setting => {
                 const placeholder = () =>

@@ -1,6 +1,6 @@
 import { moment } from "obsidian";
 import en from "./en";
-import ru from "./ru";
+import ru, { previousSettingNames } from "./ru";
 import i18next from "i18next";
 import zh from "./zh";
 import zh_tw from "./zh-tw";
@@ -46,7 +46,7 @@ void i18next.init({
     fallbackLng: defaultLocale,
     resources: {
         en: { translation: en },
-        ru: { translation: ru },
+        ru: { translation: ru, previousSettingNames },
         zh: { translation: zh },
         "zh-TW": { translation: zh_tw },
         ko: { translation: ko },
@@ -79,3 +79,16 @@ export type Translation = DeepPartial<typeof en>;
 export const t = (path: DotNot<typeof en>, params?: object): string => {
     return i18next.t(path as string, params as any) as string;
 };
+
+export function settingLabel(path: DotNot<typeof en>, ...options: DotNot<typeof en>[]) {
+    const name = t(path);
+    const aliases = new Set<string>();
+    for (const key of [path, ...options]) {
+        aliases.add(t(key));
+        aliases.add(t(key, { lng: defaultLocale }));
+        const previous = i18next.getResource(i18next.resolvedLanguage, "previousSettingNames", key);
+        if (previous) aliases.add(previous);
+    }
+    aliases.delete(name);
+    return { name, aliases: Array.from(aliases) };
+}

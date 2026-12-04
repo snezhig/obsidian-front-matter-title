@@ -4,17 +4,17 @@ import { StrategyType, ValidatorType } from "@src/Feature/Alias/Types";
 import { NoteLinkStrategy } from "@src/Feature/NoteLink/NoteLinkTypes";
 import { KeyStorageInterface, PrimitiveItemInterface } from "@src/Storage/Interfaces";
 import { SettingsType } from "./SettingsType";
-import { t } from "@src/i18n/Locale";
+import { settingLabel, t } from "@src/i18n/Locale";
 
 function aliasChoice<T extends string>(
-    name: string,
+    label: "validator" | "strategy",
     item: PrimitiveItemInterface<T>,
     fallback: T,
     options: Record<T, string>,
     descriptions: Record<T, string>
 ): SettingDefinition {
     return {
-        name,
+        ...settingLabel(label),
         get desc() {
             return descriptions[item.value() || fallback];
         },
@@ -45,14 +45,14 @@ export function featureSettings(
             const config = features.get(feature);
             for (const field of ["sort", "folderTitles"] as const) {
                 items.push({
-                    name: t(`feature.explorer.${field}.name`),
+                    ...settingLabel(`feature.explorer.${field}.name`),
                     desc: t(`feature.explorer.${field}.desc`),
                     control: bind({ type: "toggle", key: key + field }, config.get(field)),
                 });
             }
             const filename = config.get("indexNoteName");
             items.push({
-                name: t("feature.explorer.indexNoteName.name"),
+                ...settingLabel("feature.explorer.indexNoteName.name"),
                 desc: t("feature.explorer.indexNoteName.desc"),
                 render: setting => {
                     setting.addText(input =>
@@ -64,7 +64,7 @@ export function featureSettings(
         }
         case Feature.Suggest:
             items.push({
-                name: t("feature.suggest.insertAlias.name"),
+                ...settingLabel("feature.suggest.insertAlias.name"),
                 desc: t("feature.suggest.insertAlias.desc"),
                 control: bind(
                     { type: "toggle", key: key + "insertAlias", defaultValue: true },
@@ -76,7 +76,7 @@ export function featureSettings(
             const config = features.get(feature);
             items.push(
                 aliasChoice(
-                    t("validator"),
+                    "validator",
                     config.get("validator"),
                     ValidatorType.FrontmatterRequired,
                     {
@@ -89,7 +89,7 @@ export function featureSettings(
                     }
                 ),
                 aliasChoice(
-                    t("strategy"),
+                    "strategy",
                     config.get("strategy"),
                     StrategyType.Ensure,
                     {
@@ -111,7 +111,7 @@ export function featureSettings(
             const approval = config.get("approval");
             items.push(
                 {
-                    name: t("feature.noteLink.strategy.name"),
+                    ...settingLabel("feature.noteLink.strategy.name"),
                     desc: t("feature.noteLink.strategy.desc"),
                     control: bind(
                         {
@@ -127,7 +127,7 @@ export function featureSettings(
                     ),
                 },
                 {
-                    name: t("feature.noteLink.approval.name"),
+                    ...settingLabel("feature.noteLink.approval.name"),
                     desc: t("feature.noteLink.approval.desc"),
                     render: setting => {
                         setting.addDropdown(input =>
@@ -155,7 +155,7 @@ export function featureSettings(
             const description = () =>
                 item.value() ? t("template.specific") : t("template.used", { value: common.value() });
             return {
-                name: t(`template.${type}`),
+                ...settingLabel(`template.${type}`),
                 get desc() {
                     return description();
                 },

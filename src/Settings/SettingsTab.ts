@@ -6,7 +6,7 @@ import EventDispatcherInterface from "@src/Components/EventDispatcher/Interfaces
 import { KeyStorageInterface, PrimitiveItemInterface } from "@src/Storage/Interfaces";
 import FeatureHelper from "@src/Utils/FeatureHelper";
 import { documentation } from "./documentation";
-import { t } from "@src/i18n/Locale";
+import { settingLabel, t } from "@src/i18n/Locale";
 import { renderDonation } from "./donation";
 import { featureSettings } from "./featureSettings";
 import { processorSettings } from "./processorSettings";
@@ -55,7 +55,7 @@ export default class SettingsTab extends PluginSettingTab {
                 type: "group",
                 heading: t("settings"),
                 items: (["main", "fallback"] as const).map(type => ({
-                    name: t(`template.common.${type}.name`),
+                    ...settingLabel(`template.common.${type}.name`),
                     desc: documentation(t(`template.common.${type}.desc`), "Templates.md"),
                     control: this.bind(
                         { type: "text", key: `templates.common.${type}`, placeholder: t("template.placeholder") },
@@ -70,18 +70,18 @@ export default class SettingsTab extends PluginSettingTab {
                 heading: t("features"),
                 items: this.features.getOrderedFeatures().flatMap(feature => {
                     const enabled = this.storage.get("features").get(feature).get("enabled");
-                    const name = this.features.getName(feature);
+                    const label = settingLabel(`feature.${feature}.name`);
                     const desc = this.features.getDescription(feature);
                     const doc = this.features.getDocSection(feature);
                     return [
                         {
-                            name,
+                            ...label,
                             desc: doc ? documentation(desc, doc) : desc,
                             control: this.bind({ type: "toggle", key: `features.${feature}.enabled` }, enabled),
                         },
                         {
                             type: "page" as const,
-                            name: `${t("manage")} · ${name}`,
+                            name: `${t("manage")} · ${label.name}`,
                             visible: () => enabled.value(),
                             items: featureSettings(this.storage, feature, (control, item) => this.bind(control, item)),
                         },
@@ -93,12 +93,12 @@ export default class SettingsTab extends PluginSettingTab {
                 heading: t("util"),
                 items: [
                     {
-                        name: t("debug_info.title"),
+                        ...settingLabel("debug_info.title"),
                         desc: t("debug_info.desc"),
                         control: this.bind({ type: "toggle", key: "debug" }, this.storage.get("debug")),
                     },
                     {
-                        name: t("boot_delay.title"),
+                        ...settingLabel("boot_delay.title"),
                         desc: t("boot_delay.desc"),
                         render: setting => {
                             setting.addText(input =>
@@ -111,7 +111,7 @@ export default class SettingsTab extends PluginSettingTab {
                         },
                     },
                     {
-                        name: t("boot_background.title"),
+                        ...settingLabel("boot_background.title"),
                         desc: t("boot_background.desc"),
                         control: this.bind({ type: "toggle", key: "boot.background" }, boot.get("background")),
                     },
