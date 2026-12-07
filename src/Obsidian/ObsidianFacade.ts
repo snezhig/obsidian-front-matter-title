@@ -39,6 +39,14 @@ export default class ObsidianFacade {
         return this.getFileCache(path)?.links ?? [];
     }
 
+    /**
+     * Paths of the notes that contain a resolved link pointing at the given path.
+     */
+    public getBacklinkPaths(path: string): string[] {
+        const resolved = this.app.metadataCache.resolvedLinks ?? {};
+        return Object.keys(resolved).filter(source => source !== path && resolved[source]?.[path] > 0);
+    }
+
     public getLeavesOfType<T extends WorkspaceLeaf = WorkspaceLeaf>(type: string): T[] {
         return this.app.workspace.getLeavesOfType(type) as T[];
     }

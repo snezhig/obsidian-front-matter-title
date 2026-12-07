@@ -11,6 +11,9 @@ internal [links to files](https://help.obsidian.md/Linking+notes+and+files/Inter
 
 When feature is enabled, and you are editing a file plugins will check internal links to update their aliases.
 
+When the title of a note is set or changed, the notes that link to it are checked as well, so a link
+inserted before the note had a title (e.g. `[[202210141918]]`) is updated without editing the note that holds it.
+
 **Options**
 
 - **Approve**:
