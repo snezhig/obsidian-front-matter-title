@@ -53,6 +53,11 @@ test("Should bind listeners and be enabled", () => {
     expect(feature.isEnabled()).toBeTruthy();
 });
 
+beforeEach(() => {
+    mockFacade.getBacklinkPaths.mockReset();
+    mockFacade.getBacklinkPaths.mockReturnValue([]);
+});
+
 test("Should request changes and execute them", async () => {
     const path = "/foo/bar/path";
     const links: Record<string, NoteLink> = {
@@ -100,4 +105,84 @@ test("Reports a rejected approval request without writing the file", async () =>
     } finally {
         spy.mockRestore();
     }
+});
+
+describe("title changes of the changed note", () => {
+    const fire = async (path: string) => {
+        callbacks["metadata:cache:changed"].cb(new Event({ path, cache: mock<CachedMetadata>() }));
+        await new Promise(resolve => setImmediate(resolve));
+    };
+    const titles: Record<string, string | null> = {};
+    const link = (dest: string): NoteLink => ({ alias: "", dest, link: "id", original: "[[id]]" });
+
+    beforeEach(() => {
+        for (const key of Object.keys(titles)) {
+            delete titles[key];
+        }
+        mockResolver.resolve.mockImplementation(path => titles[path] ?? null);
+        mockService.getNoteLinks.mockReset();
+        mockService.getNoteLinks.mockReturnValue([]);
+    });
+
+    test("Checks notes linking to a note once its title is set", async () => {
+        const dest = "new-note.md";
+        const source = "source.md";
+        const mockFile = new TFile();
+        mockApprove.request.mockResolvedValue(true);
+        mockFacade.getTFile.mockReturnValue(mockFile);
+        mockFacade.getFileContent.mockResolvedValueOnce("see [[id]]");
+        mockFacade.modifyFile.mockClear();
+        mockFacade.modifyFile.mockResolvedValueOnce();
+        mockFacade.getBacklinkPaths.mockReturnValue([source]);
+        mockService.getNoteLinks.mockImplementation(path => (path === source ? [link(dest)] : []));
+
+        await fire(dest); // note created without a title
+        expect(mockFacade.getBacklinkPaths).not.toHaveBeenCalled();
+
+        titles[dest] = "Claims data discrepancies";
+        await fire(dest);
+
+        expect(mockFacade.getBacklinkPaths).toHaveBeenCalledWith(dest);
+        expect(mockApprove.request).toHaveBeenCalledWith(source, [
+            { original: "[[id]]", replace: "[[id|Claims data discrepancies]]" },
+        ]);
+        expect(mockFacade.modifyFile).toHaveBeenCalledWith(mockFile, "see [[id|Claims data discrepancies]]");
+    });
+
+    test("Does not look up backlinks when the title is unchanged or first seen", async () => {
+        titles["seen.md"] = "Seen";
+        await fire("seen.md");
+        await fire("seen.md");
+        expect(mockFacade.getBacklinkPaths).not.toHaveBeenCalled();
+    });
+
+    test("Does not look up backlinks when the title is removed", async () => {
+        titles["gone.md"] = "Gone";
+        await fire("gone.md");
+        titles["gone.md"] = null;
+        await fire("gone.md");
+        expect(mockFacade.getBacklinkPaths).not.toHaveBeenCalled();
+    });
+
+    test("Keeps checking the remaining notes when one of them fails", async () => {
+        const error = new Error("boom");
+        const spy = jest.spyOn(console, "error").mockImplementation(() => undefined);
+        titles["dest.md"] = "";
+        await fire("dest.md");
+        titles["dest.md"] = "Dest";
+        mockFacade.getBacklinkPaths.mockReturnValue(["a.md", "b.md"]);
+        mockService.getNoteLinks.mockImplementation(path => {
+            if (path === "a.md") {
+                throw error;
+            }
+            return [];
+        });
+        try {
+            await fire("dest.md");
+            expect(spy).toHaveBeenCalledWith(error);
+            expect(mockService.getNoteLinks).toHaveBeenCalledWith("b.md");
+        } finally {
+            spy.mockRestore();
+        }
+    });
 });

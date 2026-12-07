@@ -18,6 +18,7 @@ export default class NoteLinkFeature extends AbstractFeature<Feature> {
     private enabled = false;
     private resolver: ResolverInterface;
     private refs: ListenerRef<any>[] = [];
+    private titles = new Map<string, string>();
 
     constructor(
         @inject(SI["feature:service"])
@@ -45,6 +46,7 @@ export default class NoteLinkFeature extends AbstractFeature<Feature> {
     disable(): void {
         this.refs.forEach(e => this.dispatcher.removeListener(e));
         this.refs = [];
+        this.titles.clear();
         this.enabled = false;
     }
 
@@ -53,7 +55,7 @@ export default class NoteLinkFeature extends AbstractFeature<Feature> {
             this.dispatcher.addListener<"metadata:cache:changed">({
                 name: "metadata:cache:changed",
                 cb: e => {
-                    this.requestApprove(e.get().path).catch(console.error);
+                    this.onCacheChanged(e.get().path).catch(console.error);
                 },
             })
         );
@@ -66,6 +68,28 @@ export default class NoteLinkFeature extends AbstractFeature<Feature> {
 
     isEnabled(): boolean {
         return this.enabled;
+    }
+
+    /**
+     * A title can be set or changed in the destination note after the link to it was written
+     * (e.g. a new note is created from a link, then titled). The cache change then belongs to
+     * the destination, not to the note that holds the link, so when the title of the changed
+     * note differs from the one seen last time, the notes linking to it are checked as well.
+     * The first title seen for a note is only recorded: it is what Obsidian reports while
+     * indexing the vault, not a change.
+     */
+    private async onCacheChanged(path: string): Promise<void> {
+        const title = this.resolver.resolve(path) ?? "";
+        const previous = this.titles.get(path);
+        this.titles.set(path, title);
+
+        const targets = [path];
+        if (title && previous !== undefined && previous !== title) {
+            targets.push(...this.facade.getBacklinkPaths(path));
+        }
+        for (const target of targets) {
+            await this.requestApprove(target).catch(console.error);
+        }
     }
 
     private shouldChangeLink(link: NoteLink, destTitle: string): boolean {
