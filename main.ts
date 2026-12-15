@@ -183,7 +183,7 @@ export default class MetaTitlePlugin extends Plugin implements PluginInterface {
                 // (it's called for *all* files on startup, before layout is ready.)
                 this.app.vault.on("create", ({ path }) => this.mc.update(path).catch(console.error))
             );
-            await new Promise(r => window.setTimeout(r, 3000));
+            await new Promise(r => window.setTimeout(r, 1000));
             this.reloadFeatures();
             await this.mc.refresh();
             this.getDefer().setFlag(DeferFeaturesReady);
