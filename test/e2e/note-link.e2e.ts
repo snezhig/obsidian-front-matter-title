@@ -42,6 +42,31 @@ describe("Front Matter Title — Note Link", function () {
         );
     });
 
+    it("leaves existing links untouched on startup and updates them after an edit", async function () {
+        // The fixture enables automatic approval before the vault is first indexed.
+        const source = "linker.md";
+        await browser.waitUntil(() =>
+            browser.executeObsidian(
+                ({ app }, path) =>
+                    app.metadataCache.getCache(path)?.links?.length === 2 &&
+                    !!app.metadataCache.getCache("202208251731.md")?.frontmatter?.title &&
+                    !!app.metadataCache.getCache("folder/sub-note.md")?.frontmatter?.title,
+                source
+            )
+        );
+        const before = await readNote(source);
+        expect(before).toContain("[[202208251731]] and to [[folder/sub-note]]");
+
+        await browser.executeObsidian(
+            ({ app }, path) => app.vault.append(app.vault.getFileByPath(path), "\nEdited.\n"),
+            source
+        );
+        const after = before
+            .replace("[[202208251731]]", "[[202208251731|Hello From Frontmatter]]")
+            .replace("[[folder/sub-note]]", "[[folder/sub-note|Sub Note Title]]");
+        await browser.waitUntil(async () => (await readNote(source)) === after + "\nEdited.\n");
+    });
+
     for (const dismiss of ["Cancel", "Escape", "close button", "backdrop", "window close"]) {
         it(`dismisses with ${dismiss} and can approve a later edit to the same file`, async function () {
             await configure(true, "onlyEmpty");

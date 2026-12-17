@@ -1,4 +1,5 @@
 import { browser, expect } from "@wdio/globals";
+import { waitForFeatures } from "./waitForFeatures";
 
 // T1 — #234 "both the filename and the frontmatter title are displayed inline".
 // On 1.12.7 the plugin hides the original inline-title (display:none) and shows
@@ -6,7 +7,7 @@ import { browser, expect } from "@wdio/globals";
 // inline title equal to the frontmatter value (the bug would show two).
 describe("Front Matter Title — InlineTitle has no duplicate (#234)", function () {
     it("shows exactly one visible inline title = frontmatter title", async function () {
-        await browser.pause(4500); // feature activation gate
+        await waitForFeatures();
         await browser.executeObsidian(({ app }) => app.workspace.openLinkText("202208251731", "", true));
 
         const visible = await browser.waitUntil(
@@ -109,7 +110,7 @@ describe("Front Matter Title — InlineTitle survives attachment creation (#285)
         // Drop the theme rule the #280 case injected, so this runs on the plain path.
         await browser.execute(() => document.getElementById("ofmt-e2e-theme")?.remove());
 
-        await browser.pause(4500); // feature activation gate
+        await waitForFeatures();
         await browser.executeObsidian(({ app }) => app.workspace.openLinkText("202208251731", "", true));
 
         await browser.waitUntil(async () => (await visibleTitles()).some(t => t.includes("Hello From Frontmatter")), {

@@ -14,11 +14,13 @@ At release time, rename `## Unreleased` to the version being released.
 
 ### Changed
 
+- Titles appear up to three seconds sooner at startup. The Boot delay setting still applies.
 - The next release requires Obsidian 1.13.4 or later. Plugin version 4.4.2 remains available for Obsidian 1.12.0–1.13.3.
 - Note Link now shows proposed link changes in Obsidian’s standard confirmation dialog.
 
 ### Fixed
 
+- Note Link no longer rewrites existing notes or prompts for changes when Obsidian indexes the vault at startup.
 - Plugin settings follow the Obsidian interface language even when the date formatting language differs.
 - Note Link preserves edits from open tabs and other plugins, leaves code blocks untouched, and keeps links inside their table cells.
 - Each open File Explorer shows note titles and keeps its own sort order.

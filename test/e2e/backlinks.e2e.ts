@@ -1,4 +1,5 @@
 import { $, browser } from "@wdio/globals";
+import { waitForFeatures } from "./waitForFeatures";
 
 async function openUnlinkedMentions(pane: "backlink" | "outgoing-link", note: string) {
     await browser.executeObsidian(
@@ -21,7 +22,7 @@ async function openUnlinkedMentions(pane: "backlink" | "outgoing-link", note: st
 
 describe("Front Matter Title — Backlinks and Outgoing links", function () {
     it("shows the linking note's frontmatter title in the backlinks pane", async function () {
-        await browser.pause(4500); // feature activation gate
+        await waitForFeatures();
         await browser.executeObsidian(({ app }) => app.workspace.openLinkText("202208251731", "", true));
         await browser.executeObsidian(({ app }) => (app as any).commands.executeCommandById("backlink:open"));
 

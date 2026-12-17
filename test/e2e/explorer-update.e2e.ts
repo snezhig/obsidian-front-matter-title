@@ -1,4 +1,5 @@
 import { browser, $, expect } from "@wdio/globals";
+import { waitForFeatures } from "./waitForFeatures";
 
 async function explorerTitles(): Promise<string[]> {
     return browser.execute(() =>
@@ -11,7 +12,7 @@ describe("Front Matter Title — Explorer updates (#250, #245)", function () {
     // explorer is opened.
     it("applies titles when the explorer is opened after starting elsewhere (#245)", async function () {
         await browser.executeObsidian(({ app }) => (app as any).commands.executeCommandById("global-search:open"));
-        await browser.pause(4500); // let features activate while NOT on the explorer
+        await waitForFeatures();
         await browser.executeObsidian(({ app }) => (app as any).commands.executeCommandById("file-explorer:open"));
         await $(".nav-files-container").then(el => el.waitForExist({ timeout: 20000 }));
 
@@ -27,7 +28,7 @@ describe("Front Matter Title — Explorer updates (#250, #245)", function () {
     it("renders the title for a newly created file automatically (#250)", async function () {
         await browser.executeObsidian(({ app }) => (app as any).commands.executeCommandById("file-explorer:open"));
         await $(".nav-files-container").then(el => el.waitForExist({ timeout: 20000 }));
-        await browser.pause(4500);
+        await waitForFeatures();
 
         await browser.executeObsidian(async ({ app }) => {
             const existing = (app.vault as any).getAbstractFileByPath("ext-new.md");

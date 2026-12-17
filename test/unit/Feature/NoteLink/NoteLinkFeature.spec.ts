@@ -65,11 +65,48 @@ function setup(content: string, approval = true, strategy = NoteLinkStrategy.Onl
     feature.enable();
     expect(feature.isEnabled()).toBe(true);
     expect(service.createResolver).toHaveBeenCalledWith(Feature.NoteLink);
-    const index = (cache: CachedMetadata) =>
-        callbacks["metadata:cache:changed"].cb(new Event({ path, content: disk.content, cache }));
+    const write = (event: "file:modify" | "file:create") => callbacks[event].cb(new Event(file));
+    const indexed = (cache: CachedMetadata, content = disk.content) =>
+        callbacks["metadata:cache:changed"].cb(new Event({ path, content, cache }));
+    const index = (cache: CachedMetadata) => {
+        write("file:modify");
+        return indexed(cache);
+    };
     const preview = () => callbacks["file:quick-preview"].cb(new Event(file));
-    return { approve, index, preview, disk, vault, facade, file, titles };
+    return { approve, index, indexed, write, preview, disk, vault, facade, file, titles, feature };
 }
+
+test.each([true, false])("Indexing an untouched note skips Note Link (approval %s)", async approval => {
+    const { approve, index, indexed, disk, vault } = setup(original, approval);
+    const cache = { links: [link(0)] };
+    await indexed(cache);
+    expect(approve.request).not.toHaveBeenCalled();
+    expect(vault.process).not.toHaveBeenCalled();
+    expect(disk.content).toBe(original);
+
+    disk.content += "\nEdited";
+    await index(cache);
+    expect(disk.content).toBe(replacement + "\nEdited");
+});
+
+test("Processes the last save when creation and editing both precede indexing", async () => {
+    const { write, indexed, disk, vault } = setup(original, false);
+    write("file:create");
+    write("file:modify");
+    await indexed({}, "Initial text");
+    await indexed({ links: [link(0)] });
+    expect(disk.content).toBe(replacement);
+    expect(vault.process).toHaveBeenCalledTimes(1);
+});
+
+test("Re-enabling Note Link clears the record of edited files", async () => {
+    const { feature, write, indexed, vault } = setup(original, false);
+    write("file:modify");
+    feature.disable();
+    feature.enable();
+    await indexed({ links: [link(0)] });
+    expect(vault.process).not.toHaveBeenCalled();
+});
 
 test("Writes only the two indexed occurrences and inserts a literal $&", async () => {
     const code = "```\n[[target]]\n```\n";
