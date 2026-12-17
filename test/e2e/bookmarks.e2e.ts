@@ -9,9 +9,8 @@ describe("Front Matter Title — Bookmarks inside a group (#257)", function () {
             () => document.querySelector(".workspace-leaf-content[data-type='bookmarks']")?.textContent ?? ""
         );
 
-    it("substitutes the title for a file bookmarked inside a group", async function () {
-        await waitForFeatures();
-        await browser.executeObsidian(({ app }) => (app as any).commands.executeCommandById("bookmarks:open"));
+    async function openAndCheckGroup() {
+        await browser.executeObsidianCommand("bookmarks:open");
         await browser.waitUntil(async () => (await paneText()).includes("My Group"), {
             timeout: 20000,
             timeoutMsg: "bookmarks pane / group never rendered",
@@ -38,6 +37,26 @@ describe("Front Matter Title — Bookmarks inside a group (#257)", function () {
                 }),
             { timeout: 20000, timeoutMsg: "bookmarked file inside a group did not show its title (#257)" }
         );
-        expect(true).toBe(true);
+    }
+
+    it("substitutes the title for a file bookmarked inside a group", async function () {
+        await waitForFeatures();
+        await openAndCheckGroup();
+    });
+
+    it("waits for Bookmarks when features reload without a pane (#307)", async function () {
+        await waitForFeatures();
+        const remaining = await browser.executeObsidian(({ app }) => {
+            for (const leaf of app.workspace.getLeavesOfType("bookmarks")) leaf.detach();
+            return app.workspace.getLeavesOfType("bookmarks").length;
+        });
+        expect(remaining).toBe(0);
+        await browser.executeObsidianCommand("obsidian-front-matter-title-plugin:ofmt-features-reload");
+        const notices = await browser.execute(() =>
+            Array.from(document.querySelectorAll(".notice"), el => el.textContent).join(" ")
+        );
+        expect(notices).not.toContain('Feature "bookmarks" was disabled');
+        await browser.executeObsidianCommand("file-explorer:open");
+        await openAndCheckGroup();
     });
 });

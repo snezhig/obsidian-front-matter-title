@@ -75,7 +75,7 @@ export default class BookmarksManager extends AbstractFeature<Feature> {
     private tryEnable(subscribeOnActive = false): void {
         const leaf = this.facade.getLeavesOfType<BookmarksPluginLeaf>(Leaves.Bookmarks)?.[0];
 
-        if (leaf.isVisible()) {
+        if (leaf?.isVisible()) {
             if (this.state !== State.Enabled && this.initView() && this.subscribe()) {
                 this.setState(State.Enabled);
                 this.requestUpdate();
