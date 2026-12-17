@@ -10,7 +10,7 @@ import { inject, named } from "inversify";
 import SI from "../../../config/inversify.types";
 import { NoteLinkChange, NoteLinkStrategy } from "./NoteLinkTypes";
 import ObsidianFacade from "../../Obsidian/ObsidianFacade";
-import { MarkdownView, TFile } from "obsidian";
+import { MarkdownView, TAbstractFile, TFile } from "obsidian";
 import { FeatureConfig } from "../Types";
 import NoteLinkApprove from "./NoteLinkApprove";
 
@@ -20,6 +20,7 @@ type NoteLinkView = MarkdownView & { lastSavedData?: string | null };
 
 export default class NoteLinkFeature extends AbstractFeature<Feature> {
     private enabled = false;
+    private editedFiles = new WeakSet<TAbstractFile>();
     private pending = new Map<TFile, IndexedNote>();
     private handled = new WeakMap<TFile, string>();
     private waitingForEditors = new WeakMap<TFile, IndexedNote>();
@@ -52,6 +53,7 @@ export default class NoteLinkFeature extends AbstractFeature<Feature> {
     disable(): void {
         this.refs.forEach(e => this.dispatcher.removeListener(e));
         this.refs = [];
+        this.editedFiles = new WeakSet();
         this.pending.clear();
         this.pending = new Map();
         this.handled = new WeakMap();
@@ -61,6 +63,8 @@ export default class NoteLinkFeature extends AbstractFeature<Feature> {
 
     enable(): void {
         this.refs.push(
+            this.dispatcher.addListener<"file:create">({ name: "file:create", cb: e => this.editedFiles.add(e.get()) }),
+            this.dispatcher.addListener<"file:modify">({ name: "file:modify", cb: e => this.editedFiles.add(e.get()) }),
             this.dispatcher.addListener<"metadata:cache:changed">({
                 name: "metadata:cache:changed",
                 cb: e => this.onIndexed(e.get()).catch(console.error),
@@ -171,7 +175,9 @@ export default class NoteLinkFeature extends AbstractFeature<Feature> {
 
     private async onIndexed(note: IndexedNote): Promise<void> {
         const file = this.facade.getTFile(note.path);
-        if (!file) {
+        // Initial indexing also fires "changed". Keep the marker while enabled because
+        // several saves can arrive before Obsidian finishes indexing the first one.
+        if (!file || !this.editedFiles.has(file)) {
             return;
         }
         this.waitingForEditors.delete(file);

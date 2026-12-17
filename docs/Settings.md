@@ -39,11 +39,11 @@ Controls what happens when the frontmatter value is a list (array), e.g. `tags: 
 
 ### Boot delay
 
-Loads the plugin after a delay, in milliseconds. Useful if it initializes before Obsidian or other plugins are ready.
+Sets how long the plugin waits before enabling features, in milliseconds. The default is `1000`. Set it to `0` to start as soon as the workspace is ready. Titles appear as Obsidian indexes the notes.
 
 ### Boot in background
 
-Loads the plugin in the background so it doesn't block the app while starting. Helpful on large vaults.
+Lets Obsidian continue starting while the boot delay runs. This is on by default.
 
 ### Debug info
 

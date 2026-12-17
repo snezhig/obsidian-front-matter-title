@@ -1,4 +1,5 @@
 import { browser, $, expect } from "@wdio/globals";
+import { waitForFeatures } from "./waitForFeatures";
 
 // Regression for #262 — "Sorting in the file explorer is broken": the report is
 // specifically that with the plugin enabled you can only sort by name, and
@@ -11,8 +12,7 @@ describe("Front Matter Title — Explorer time sort not broken (#262)", function
     it("byModifiedTime orders files by mtime, not by name, with the plugin enabled", async function () {
         await browser.executeObsidian(({ app }) => (app as any).commands.executeCommandById("file-explorer:open"));
         await $(".nav-files-container").then(el => el.waitForExist({ timeout: 20000 }));
-        // Wait past the plugin's ~3s feature-activation gate.
-        await browser.pause(4500);
+        await waitForFeatures();
 
         // Touch the root files in a non-alphabetical order so mtime order differs
         // from name/title order — makes the assertion discriminating.

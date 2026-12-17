@@ -6,10 +6,9 @@ Settings opened by manage button
 
 ![img.png](../img/NoteLinkSettingsManage.png)
 
-This feature work with
-internal [links to files](https://help.obsidian.md/Linking+notes+and+files/Internal+links#Link+to+a+file)
-
-When feature is enabled, and you are editing a file plugins will check internal links to update their aliases.
+Note Link checks [internal links to files](https://help.obsidian.md/Linking+notes+and+files/Internal+links#Link+to+a+file)
+in notes created or modified while the feature is enabled. This includes changes from other plugins and external editors.
+Opening a vault and indexing existing notes leaves their links untouched.
 
 **Options**
 

@@ -1,4 +1,5 @@
 import { browser, expect } from "@wdio/globals";
+import { waitForFeatures } from "./waitForFeatures";
 
 // #257 — title substitution for files bookmarked INSIDE a group. The fixture
 // bookmarks 202208251731.md (title "Hello From Frontmatter") inside "My Group".
@@ -9,7 +10,7 @@ describe("Front Matter Title — Bookmarks inside a group (#257)", function () {
         );
 
     it("substitutes the title for a file bookmarked inside a group", async function () {
-        await browser.pause(4500);
+        await waitForFeatures();
         await browser.executeObsidian(({ app }) => (app as any).commands.executeCommandById("bookmarks:open"));
         await browser.waitUntil(async () => (await paneText()).includes("My Group"), {
             timeout: 20000,

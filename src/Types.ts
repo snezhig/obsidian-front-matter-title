@@ -10,6 +10,7 @@ export type AppEvents = {
     "migrator:migrated": { from: string; to: string };
     "file:delete": { path: string };
     "file:rename": { old: string; actual: string };
+    "file:create": TAbstractFile;
     "file:modify": TAbstractFile;
     "file:quick-preview": TFile;
     "metadata:cache:changed": { path: string; content: string; cache: CachedMetadata };

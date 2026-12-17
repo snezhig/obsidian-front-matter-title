@@ -191,12 +191,16 @@ export default class MetaTitlePlugin extends Plugin implements PluginInterface {
             this.registerEvent(
                 this.app.vault.on("delete", ({ path }) => this.dispatcher.dispatch("file:delete", new Event({ path })))
             );
+            // Before layout readiness, "create" also fires for existing files.
             this.registerEvent(
-                // after workspace.onLayoutReady, "create" is only called for new files.
-                // (it's called for *all* files on startup, before layout is ready.)
-                this.app.vault.on("create", ({ path }) => this.mc.update(path).catch(console.error))
+                this.app.vault.on("create", file => {
+                    this.dispatcher.dispatch("file:create", new Event(file));
+                    this.mc.update(file.path).catch(console.error);
+                })
             );
-            await new Promise(r => window.setTimeout(r, 3000));
+            this.registerEvent(
+                this.app.vault.on("modify", file => this.dispatcher.dispatch("file:modify", new Event(file)))
+            );
             this.reloadFeatures();
             await this.mc.refresh();
             this.getDefer().setFlag(DeferFeaturesReady);
