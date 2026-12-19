@@ -80,6 +80,20 @@ describe("ExplorerFileItemMutator", () => {
         expect(itemProto.startRename).toHaveBeenCalled();
     });
 
+    it("should skip startRename when the item has no such method", () => {
+        const item = Object.assign(Object.create({ updateTitle: jest.fn() }), {
+            file: new TFile(),
+            innerEl: mock<HTMLDivElement>(),
+        }) as TFileExplorerItem;
+
+        const itemMutator = new ExplorerFileItemMutator(item, mockResolver);
+
+        expect(Object.hasOwn(item, "updateTitle")).toBe(true);
+        expect("startRename" in item).toBe(false);
+        itemMutator.destroy();
+        expect(Object.hasOwn(item, "updateTitle")).toBe(false);
+    });
+
     it("should restore original methods on destroy", () => {
         mutator.destroy();
 

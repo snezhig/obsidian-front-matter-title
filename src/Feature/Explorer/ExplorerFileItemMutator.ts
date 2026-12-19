@@ -7,7 +7,7 @@ import { resolveExplorerTitle } from "./resolveExplorerTitle";
 @injectable()
 export class ExplorerFileItemMutator {
     private readonly updateTitle: FunctionReplacer<TFileExplorerItem, "updateTitle", null>;
-    private readonly startRename: FunctionReplacer<TFileExplorerItem, "startRename", null>;
+    private readonly startRename: FunctionReplacer<TFileExplorerItem, "startRename", null> | null;
 
     constructor(item: TFileExplorerItem, resolver: ResolverInterface, indexNoteName: string | null = null) {
         this.updateTitle = FunctionReplacer.create(
@@ -21,21 +21,24 @@ export class ExplorerFileItemMutator {
                 if (title?.length) this.innerEl.setText(title);
             }
         );
-        this.startRename = FunctionReplacer.create(
-            item,
-            "startRename",
-            null,
-            function (this: TFileExplorerItem, _unused, args, vanilla) {
-                this.innerEl.setText(this.getTitle());
-                return vanilla.apply(this, args);
-            }
-        );
+        this.startRename =
+            typeof item.startRename === "function"
+                ? FunctionReplacer.create(
+                      item,
+                      "startRename",
+                      null,
+                      function (this: TFileExplorerItem, _unused, args, vanilla) {
+                          this.innerEl.setText(this.getTitle());
+                          return vanilla.apply(this, args);
+                      }
+                  )
+                : null;
         this.updateTitle.enable();
-        this.startRename.enable();
+        this.startRename?.enable();
     }
 
     public destroy(): void {
         this.updateTitle.disable();
-        this.startRename.disable();
+        this.startRename?.disable();
     }
 }
