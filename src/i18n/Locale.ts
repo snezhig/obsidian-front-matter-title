@@ -26,6 +26,7 @@ import tr from "./tr";
 import nl from "./nl";
 import am from "./am";
 import ms from "./ms";
+import ar from "./ar";
 
 type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };
 
@@ -70,6 +71,7 @@ void i18next.init({
         nl: { translation: nl },
         am: { translation: am },
         ms: { translation: ms },
+        ar: { translation: ar },
     },
     nsSeparator: "|",
 });
