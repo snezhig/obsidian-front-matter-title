@@ -38,6 +38,18 @@ const zh_tw: Translation = {
         [Feature.Explorer]: {
             name: "檔資源管理器",
             desc: "替換檔資源管理器中顯示的標題",
+            folderTitles: {
+                name: "來自索引筆記的資料夾標題",
+                desc: "使用檔案總管範本，在資料夾上顯示其索引筆記的標題。",
+            },
+            indexNoteName: {
+                name: "索引筆記檔名",
+                desc: "輸入在每個資料夾內直接尋找的 Markdown 檔名，包括 .md 副檔名。",
+            },
+            sort: {
+                name: "排序",
+                desc: "依檔案總管特性功能中的標題對檔案進行排序",
+            },
         },
         [Feature.Graph]: {
             name: "圖譜",
@@ -58,6 +70,10 @@ const zh_tw: Translation = {
         [Feature.Suggest]: {
             name: "建議",
             desc: "替換建議窗口中顯示的標題",
+            insertAlias: {
+                name: "為插入的鏈接添加標題",
+                desc: "選擇檔案建議或將筆記拖入編輯器時，使用顯示的標題作為鏈接文字。筆記鏈接特性功能仍可單獨改寫鏈接。",
+            },
         },
         [Feature.Tab]: {
             name: "標籤頁",
@@ -79,19 +95,28 @@ const zh_tw: Translation = {
             name: "筆記鏈接",
             desc: "替換筆記中的內部鏈接",
             strategy: {
+                name: "策略",
+                desc: "定義該特性功能對鏈接的處理策略",
                 options: {
                     all: "替換全部鏈接",
                     onlyEmpty: "只替換沒有別名的鏈接",
                 },
             },
             approval: {
+                name: "確認",
+                desc: "外掛是否需要請您確認更改",
                 options: {
                     showModal: "顯示確認窗口",
                     auto: "使用自動確認",
                 },
             },
         },
+        [Feature.WindowFrame]: {
+            name: "視窗標題列標題",
+            desc: "替換視窗標題列中顯示的標題",
+        },
     },
+    documentation: "文件",
     manage: "管理",
     template: {
         features: {
@@ -152,6 +177,10 @@ const zh_tw: Translation = {
         title: "延遲啟動加載",
         desc: "插件將在指定時間（毫秒）後加載",
     },
+    boot_background: {
+        title: "背景啟動",
+        desc: "外掛將在背景載入，以免阻塞應用程式",
+    },
     disabled: "禁用",
     processor: {
         name: "處理器",
@@ -174,6 +203,11 @@ const zh_tw: Translation = {
         },
         function: {
             name: "函數",
+            desc: "將怎樣起作用:",
+            valueDesc: "你在文本區輸入的值",
+        },
+        functionV2: {
+            name: "函數 V2",
             desc: "將怎樣起作用:",
             valueDesc: "你在文本區輸入的值",
         },

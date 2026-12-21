@@ -38,6 +38,18 @@ const zh: Translation = {
         [Feature.Explorer]: {
             name: "文件资源管理器",
             desc: "替换文件资源管理器中显示的标题",
+            folderTitles: {
+                name: "来自索引笔记的文件夹标题",
+                desc: "使用文件资源管理器模板，在文件夹上显示其索引笔记的标题。",
+            },
+            indexNoteName: {
+                name: "索引笔记文件名",
+                desc: "输入在每个文件夹内直接查找的 Markdown 文件名，包括 .md 扩展名。",
+            },
+            sort: {
+                name: "排序",
+                desc: "按文件资源管理器特性功能中的标题对文件进行排序",
+            },
         },
         [Feature.Graph]: {
             name: "图谱",
@@ -58,6 +70,10 @@ const zh: Translation = {
         [Feature.Suggest]: {
             name: "建议",
             desc: "替换建议窗口中显示的标题",
+            insertAlias: {
+                name: "为插入的链接添加标题",
+                desc: "选择文件建议或将笔记拖入编辑器时，使用显示的标题作为链接文本。笔记链接特性功能仍可单独改写链接。",
+            },
         },
         [Feature.Tab]: {
             name: "标签页",
@@ -79,19 +95,28 @@ const zh: Translation = {
             name: "笔记链接",
             desc: "替换笔记中的内部链接",
             strategy: {
+                name: "策略",
+                desc: "定义该特性功能对链接的处理策略",
                 options: {
                     all: "替换全部链接",
                     onlyEmpty: "只替换没有别名的链接",
                 },
             },
             approval: {
+                name: "确认",
+                desc: "插件是否需要请您确认更改",
                 options: {
                     showModal: "显示确认窗口",
                     auto: "使用自动确认",
                 },
             },
         },
+        [Feature.WindowFrame]: {
+            name: "窗口标题栏标题",
+            desc: "替换窗口标题栏中显示的标题",
+        },
     },
+    documentation: "文档",
     manage: "管理",
     template: {
         features: {
@@ -152,6 +177,10 @@ const zh: Translation = {
         title: "延迟启动加载",
         desc: "插件将在指定时间（毫秒）后加载",
     },
+    boot_background: {
+        title: "后台启动",
+        desc: "插件将在后台加载，以免阻塞应用",
+    },
     disabled: "禁用",
     processor: {
         name: "处理器",
@@ -174,6 +203,11 @@ const zh: Translation = {
         },
         function: {
             name: "函数",
+            desc: "将怎样起作用:",
+            valueDesc: "你在文本区输入的值",
+        },
+        functionV2: {
+            name: "函数 V2",
             desc: "将怎样起作用:",
             valueDesc: "你在文本区输入的值",
         },
