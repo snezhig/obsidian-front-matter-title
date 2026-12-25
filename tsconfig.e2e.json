@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "@wdio/globals/types", "@wdio/mocha-framework", "wdio-obsidian-service"]
+  },
+  "include": ["test/e2e/**/*.ts", "tools/screenshots/**/*.ts", "src/obsidian-ex.d.ts"],
+  "exclude": []
+}

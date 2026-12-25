@@ -33,5 +33,6 @@
     }
   },
   "include": ["./**/*.ts", "./src", "./config", "./modules/**/*.ts"],
+  "exclude": ["test/e2e", "tools/screenshots"],
   "typescript.tsdk": "node_modules/typescript/lib"
 }

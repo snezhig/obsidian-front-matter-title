@@ -39,7 +39,7 @@ describe("Front Matter Title — Tab title (#277)", function () {
         });
 
         const selector = ".workspace-leaf-content[data-type='search'] .search-result-file-title";
-        await browser.$(selector).then(el => el.waitForExist({ timeout: 20000 }));
+        await browser.$(selector).waitForExist({ timeout: 20000 });
 
         // Mod+click on a search result is what opens it in a new tab. Synthesize the
         // event instead of holding a modifier through the driver — it still goes

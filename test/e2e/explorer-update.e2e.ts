@@ -14,7 +14,7 @@ describe("Front Matter Title — Explorer updates (#250, #245)", function () {
         await browser.executeObsidian(({ app }) => (app as any).commands.executeCommandById("global-search:open"));
         await waitForFeatures();
         await browser.executeObsidian(({ app }) => (app as any).commands.executeCommandById("file-explorer:open"));
-        await $(".nav-files-container").then(el => el.waitForExist({ timeout: 20000 }));
+        await $(".nav-files-container").waitForExist({ timeout: 20000 });
 
         await browser.waitUntil(async () => (await explorerTitles()).some(t => t.includes("Hello From Frontmatter")), {
             timeout: 20000,
@@ -27,7 +27,7 @@ describe("Front Matter Title — Explorer updates (#250, #245)", function () {
     // reload (fixed by the vault "create" listener, PR #254).
     it("renders the title for a newly created file automatically (#250)", async function () {
         await browser.executeObsidian(({ app }) => (app as any).commands.executeCommandById("file-explorer:open"));
-        await $(".nav-files-container").then(el => el.waitForExist({ timeout: 20000 }));
+        await $(".nav-files-container").waitForExist({ timeout: 20000 });
         await waitForFeatures();
 
         await browser.executeObsidian(async ({ app }) => {

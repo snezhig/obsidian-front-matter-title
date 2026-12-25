@@ -6,6 +6,13 @@ compare link. Headings must be `## X.Y.Z` (the version, no `v`) so CI can find t
 
 At release time, rename `## Unreleased` to the version being released.
 
+## 4.5.1
+
+### Fixed
+
+- File Explorer shows note and folder titles again on Obsidian 1.16 (#309).
+- On Obsidian 1.16, hiding inline titles hides the plugin title too. Showing them again displays just one title (#313).
+
 ## 4.5.0
 
 ### Added

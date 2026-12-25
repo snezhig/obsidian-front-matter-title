@@ -275,7 +275,7 @@ describe("Front Matter Title — Note Link", function () {
                             process.call(
                                 app.vault,
                                 target,
-                                content => {
+                                (content: string) => {
                                     const next = fn(content);
                                     if (target === file && next !== content) schedule("vault");
                                     return next;

@@ -106,7 +106,14 @@ export class InlineTitleManager extends AbstractManager {
         this.logger.log(`Set inline title "${title ?? " "}" for ${view.file.path}`);
         const id = this.getTitleElId(view);
         const original = view.inlineTitleEl;
-        const result = this.fakeTitleElementService.getOrCreate({ original, title, id, events: ["click"] });
+        const result = this.fakeTitleElementService.getOrCreate({
+            original,
+            title,
+            id,
+            events: ["click"],
+            // Before 1.16 the global body class controls both titles through CSS.
+            inlineTitleView: typeof view.getInlineTitleShown === "function" ? view : undefined,
+        });
         if (result && !original.isActiveElement()) {
             this.fakeTitleElementService.setVisible(id, true);
         }
