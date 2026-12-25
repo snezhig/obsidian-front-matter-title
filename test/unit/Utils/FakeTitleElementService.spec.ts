@@ -1,4 +1,5 @@
 import FakeTitleElementService from "@src/Utils/FakeTitleElementService";
+import type { MarkdownViewExt } from "obsidian";
 
 // The service works directly on DOM nodes, but the unit suite runs in the node
 // environment. This stub covers the handful of DOM bits the service touches and
@@ -16,6 +17,7 @@ class StubElement {
     private readonly properties = new Map<string, string>();
 
     public style = {
+        getPropertyValue: (name: string) => this.properties.get(name),
         setProperty: (name: string, value: string, priority?: string) =>
             this.properties.set(name, priority ? `${value} !${priority}` : value),
         removeProperty: (name: string) => this.properties.delete(name),
@@ -71,6 +73,7 @@ describe("FakeTitleElementService", () => {
     let original: StubElement;
 
     beforeAll(() => {
+        (global as any).HTMLElement = StubElement;
         (global as any).createEl = () => new StubElement();
     });
 
@@ -93,6 +96,29 @@ describe("FakeTitleElementService", () => {
         expect(fake.isHidden()).toBe(false);
         expect(original.isHidden()).toBe(true);
         expect(fake.textContent).toBe("Title");
+    });
+
+    it("keeps a hidden inline title hidden through refresh and removal (#313)", () => {
+        const observer = { observe: jest.fn(), disconnect: jest.fn() };
+        const MutationObserver = jest.fn(() => observer);
+        const view = {
+            containerEl: { ownerDocument: { defaultView: { MutationObserver } } },
+            getInlineTitleShown: () => false,
+        } as unknown as MarkdownViewExt;
+        const options = { original: asElement(original), title: "Title", id: "leaf-1", inlineTitleView: view };
+        const fake = service.getOrCreate(options).element as unknown as StubElement;
+        service.setVisible(options.id, true);
+        service.getOrCreate(options);
+        service.setVisible(options.id, true);
+
+        expect(original.isHidden()).toBe(true);
+        expect(fake.isHidden()).toBe(true);
+        expect(observer.observe).toHaveBeenCalledTimes(1);
+
+        service.removeAll();
+        expect(observer.disconnect).toHaveBeenCalledTimes(1);
+        expect(container.children).toEqual([original]);
+        expect(original.style.getPropertyValue("display")).toBe("none");
     });
 
     it("makes the original visible again when the element is dropped (#285)", () => {

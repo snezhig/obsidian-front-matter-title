@@ -1,6 +1,37 @@
 import { browser, expect } from "@wdio/globals";
 import { waitForFeatures } from "./waitForFeatures";
 
+async function visibleTitles(): Promise<string[]> {
+    return browser.execute(() => {
+        const active = document.querySelector(".workspace-leaf.mod-active");
+        if (!active) throw new Error("No active note");
+        return Array.from(active.querySelectorAll(".inline-title"))
+            .filter(e => {
+                const el = e as HTMLElement;
+                const cs = getComputedStyle(el);
+                return el.offsetParent !== null && cs.display !== "none" && cs.visibility !== "hidden";
+            })
+            .map(e => e.textContent ?? "");
+    });
+}
+
+async function setVisible(value: boolean) {
+    await browser.executeObsidian(
+        ({ app }, enabled) => (app.vault as any).setConfig("showInlineTitle", enabled),
+        value
+    );
+}
+
+async function expectTitle(expected: string[]) {
+    await browser.waitUntil(
+        async () => {
+            expect(await visibleTitles()).toEqual(expected);
+            return true;
+        },
+        { timeout: 10000 }
+    );
+}
+
 // T1 — #234 "both the filename and the frontmatter title are displayed inline".
 // On 1.12.7 the plugin hides the original inline-title (display:none) and shows
 // only its own with the frontmatter title — so this asserts a single VISIBLE
@@ -10,30 +41,41 @@ describe("Front Matter Title — InlineTitle has no duplicate (#234)", function 
         await waitForFeatures();
         await browser.executeObsidian(({ app }) => app.workspace.openLinkText("202208251731", "", true));
 
-        const visible = await browser.waitUntil(
-            async () => {
-                const titles: { text: string; visible: boolean }[] = await browser.execute(() => {
-                    const active = document.querySelector(".workspace-leaf.mod-active");
-                    if (!active) return [];
-                    return Array.from(active.querySelectorAll(".inline-title")).map(e => {
-                        const el = e as HTMLElement;
-                        const cs = getComputedStyle(el);
-                        return {
-                            text: el.textContent ?? "",
-                            visible: el.offsetParent !== null && cs.display !== "none" && cs.visibility !== "hidden",
-                        };
-                    });
-                });
-                const vis = titles.filter(t => t.visible);
-                return vis.length > 0 ? vis : false;
-            },
-            { timeout: 20000, timeoutMsg: "no visible inline title rendered" }
-        );
+        await expectTitle(["Hello From Frontmatter"]);
+    });
 
-        // Exactly one visible inline title, and it is the frontmatter title.
-        expect(visible.length).toBe(1);
-        expect(visible[0].text).toContain("Hello From Frontmatter");
-        expect(visible[0].text).not.toContain("202208251731");
+    it("follows Show inline title when it is turned off and on again (#313)", async function () {
+        await waitForFeatures();
+        await browser.executeObsidian(({ app }) => app.workspace.openLinkText("202208251731", "", true));
+        await expectTitle(["Hello From Frontmatter"]);
+        try {
+            await setVisible(false);
+            await expectTitle([]);
+        } finally {
+            await setVisible(true);
+        }
+        await expectTitle(["Hello From Frontmatter"]);
+    });
+
+    it("respects a tab override when global titles are hidden (#313)", async function () {
+        const supported = await browser.executeObsidian(({ obsidian }) => obsidian.requireApiVersion("1.16.0"));
+        if (!supported) this.skip();
+        await waitForFeatures();
+        await browser.executeObsidian(({ app }) => app.workspace.openLinkText("202208251731", "", true));
+        await expectTitle(["Hello From Frontmatter"]);
+        try {
+            await setVisible(false);
+            await expectTitle([]);
+            await browser.executeObsidian(async ({ app }) => {
+                const leaf = app.workspace.getMostRecentLeaf();
+                const state = leaf.getViewState();
+                await leaf.setViewState({ ...state, state: { ...state.state, inlineTitle: true } });
+            });
+            await expectTitle(["Hello From Frontmatter"]);
+        } finally {
+            await setVisible(true);
+        }
+        await expectTitle(["Hello From Frontmatter"]);
     });
 
     // #280 — repro: a theme/snippet that sets `display` on `.inline-title`
@@ -50,29 +92,7 @@ describe("Front Matter Title — InlineTitle has no duplicate (#234)", function 
             document.head.appendChild(style);
         });
 
-        const visible = await browser.waitUntil(
-            async () => {
-                const titles: { text: string; visible: boolean }[] = await browser.execute(() => {
-                    const active = document.querySelector(".workspace-leaf.mod-active");
-                    if (!active) return [];
-                    return Array.from(active.querySelectorAll(".inline-title")).map(e => {
-                        const el = e as HTMLElement;
-                        const cs = getComputedStyle(el);
-                        return {
-                            text: el.textContent ?? "",
-                            visible: el.offsetParent !== null && cs.display !== "none" && cs.visibility !== "hidden",
-                        };
-                    });
-                });
-                const vis = titles.filter(t => t.visible);
-                return vis.length > 0 ? vis : false;
-            },
-            { timeout: 20000, timeoutMsg: "no visible inline title rendered" }
-        );
-
-        expect(visible.length).toBe(1);
-        expect(visible[0].text).toContain("Hello From Frontmatter");
-        expect(visible[0].text).not.toContain("202208251731");
+        await expectTitle(["Hello From Frontmatter"]);
     });
 });
 
@@ -84,20 +104,6 @@ describe("Front Matter Title — InlineTitle has no duplicate (#234)", function 
 // is the same code path as the image drop, without needing real drag & drop.
 describe("Front Matter Title — InlineTitle survives attachment creation (#285)", function () {
     const attachment = "pasted-image.png";
-
-    async function visibleTitles(): Promise<string[]> {
-        return browser.execute(() => {
-            const active = document.querySelector(".workspace-leaf.mod-active");
-            if (!active) return [];
-            return Array.from(active.querySelectorAll(".inline-title"))
-                .filter(e => {
-                    const el = e as HTMLElement;
-                    const cs = getComputedStyle(el);
-                    return el.offsetParent !== null && cs.display !== "none" && cs.visibility !== "hidden";
-                })
-                .map(e => e.textContent ?? "");
-        });
-    }
 
     after(async function () {
         await browser.executeObsidian(async ({ app }, file: string) => {

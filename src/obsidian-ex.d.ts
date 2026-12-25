@@ -32,7 +32,7 @@ declare module "obsidian" {
 
         updateTitle(): void;
 
-        startRename(): void;
+        startRename?(): void;
 
         getTitle(): string;
     }
@@ -85,6 +85,7 @@ declare module "obsidian" {
         titleEl: HTMLDivElement;
         titleContainerEl: HTMLDivElement;
         inlineTitleEl: HTMLDivElement;
+        getInlineTitleShown?(): boolean;
         leaf: WorkspaceLeafExt;
         backlinks: Backlink;
     }

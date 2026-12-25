@@ -1,4 +1,13 @@
 import { injectable } from "inversify";
+import type { MarkdownViewExt } from "obsidian";
+
+interface TitleBinding {
+    original: HTMLElement;
+    fake: HTMLElement;
+    events: string[];
+    inlineTitleView?: MarkdownViewExt;
+    observer?: MutationObserver;
+}
 
 @injectable()
 export default class FakeTitleElementService {
@@ -6,7 +15,7 @@ export default class FakeTitleElementService {
         fake: "ofmt-fake-id",
         original: "ofmt-original-id",
     };
-    private elements: Map<string, { original: HTMLElement; fake: HTMLElement; events: string[] }> = new Map();
+    private elements = new Map<string, TitleBinding>();
 
     //TODO: add logs for events
     private events = {
@@ -35,8 +44,11 @@ export default class FakeTitleElementService {
         if (!this.has(id)) {
             return;
         }
-        this.setVisible(id, false);
-        const { fake, events = [], original } = this.elements.get(id);
+        const { fake, events, original, observer, inlineTitleView } = this.elements.get(id);
+        observer?.disconnect();
+        // Restore Obsidian's own display value, including a hidden tab title.
+        if (inlineTitleView?.getInlineTitleShown?.() === false) original.style.setProperty("display", "none");
+        else this.show(original);
         events.forEach(e => {
             if (e === "click") {
                 // bindClick() listens for "blur", not "click", on the original.
@@ -62,11 +74,13 @@ export default class FakeTitleElementService {
         title,
         id,
         events = [],
+        inlineTitleView,
     }: {
         original: HTMLElement;
         title: string;
         id: string;
         events?: ("click" | "hover")[];
+        inlineTitleView?: MarkdownViewExt;
     }): { created: boolean; element: T } {
         const container = original?.parentElement;
         if (!container) {
@@ -90,7 +104,19 @@ export default class FakeTitleElementService {
         element.setAttribute(this.attr.fake, id);
         element.tabIndex = -1;
         original.setAttribute(this.attr.original, id);
-        this.elements.set(id, { original, fake: element, events: [...events] });
+        const binding: TitleBinding = { original, fake: element, events: [...events], inlineTitleView };
+        this.elements.set(id, binding);
+
+        if (inlineTitleView) {
+            // Obsidian 1.16 toggles the view's show-inline-title class and the
+            // filename's display together, even without a layout change (#313).
+            const root = inlineTitleView.containerEl;
+            const Observer = root.ownerDocument.defaultView?.MutationObserver ?? MutationObserver;
+            binding.observer = new Observer(() => {
+                this.setVisible(id, !original.isActiveElement());
+            });
+            binding.observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+        }
 
         if (events.includes("click")) {
             this.bindClick(id);
@@ -107,9 +133,10 @@ export default class FakeTitleElementService {
 
     public setVisible(id: string, visible: boolean): this {
         if (this.elements.has(id)) {
-            const { fake, original } = this.elements.get(id);
-            visible ? this.hide(original) : this.show(original);
-            visible ? this.show(fake) : this.hide(fake);
+            const { fake, original, inlineTitleView } = this.elements.get(id);
+            const hidden = inlineTitleView?.getInlineTitleShown?.() === false;
+            visible || hidden ? this.hide(original) : this.show(original);
+            visible && !hidden ? this.show(fake) : this.hide(fake);
         }
         return this;
     }

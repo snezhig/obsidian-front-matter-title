@@ -61,8 +61,11 @@ async function openSettings(popout: boolean) {
 async function waitForPageTransition() {
     await browser.waitUntil(() =>
         browser.executeObsidian(({ app }) => {
-            const page: HTMLElement = (app as any).setting.getCurrentPageEl();
-            return page.isShown() && page.parentElement.childElementCount === 1;
+            const settings = (app as any).setting;
+            const page: HTMLElement = settings.getCurrentPageEl();
+            // Since 1.16 the tab content shares a screen with a separate title.
+            const screen: HTMLElement = settings.getCurrentScreenEl?.() ?? page;
+            return page.isShown() && screen.parentElement.childElementCount === 1;
         })
     );
 }
@@ -81,14 +84,19 @@ async function search(query: string, name: string, keyboard = false) {
     await browser.waitUntil(
         () =>
             browser.executeObsidian(
-                ({ app }, target, keyboard) => {
+                async ({ app }, target, keyboard) => {
                     const results: HTMLElement = (app as any).setting.searchResultsEl;
                     const result = Array.from(
                         results.querySelectorAll<HTMLElement>(".setting-search-result-item")
                     ).find(el => el.textContent === target && el.isShown());
                     if (!result) return false;
-                    if (keyboard) result.focus();
-                    else result.click();
+                    if (keyboard) {
+                        // The initial search can redraw the list and detach the focused row.
+                        result.focus();
+                        await new Promise(resolve => requestAnimationFrame(resolve));
+                        return result.ownerDocument.activeElement === result;
+                    }
+                    result.click();
                     return true;
                 },
                 name,

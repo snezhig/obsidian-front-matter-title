@@ -57,16 +57,12 @@ describe("Front Matter Title — smoke on real Obsidian", function () {
     });
 
     it("resolves the title through the plugin API", async function () {
-        const title = await browser.executeObsidian(({ app }, id) => {
+        const title = await browser.executeObsidian(async ({ app }, id) => {
             // @ts-expect-error internal app API
-            const plugin = app.plugins.plugins[id];
-            const api = plugin?.getApi?.() ?? plugin?.api;
-            return api?.resolve?.("202208251731.md") ?? null;
+            const defer = app.plugins.getPlugin(id).getDefer();
+            await defer.awaitFeatures();
+            return defer.getApi().getResolverFactory().createResolver("explorer").resolve("202208251731.md");
         }, PLUGIN_ID);
-
-        // If the public API surface changed this is just null; the explorer
-        // assertion above is the authoritative check. Logged for the baseline.
-        // eslint-disable-next-line no-console
-        console.log("[e2e] api.resolve(202208251731.md) =>", title);
+        expect(title).toBe("Hello From Frontmatter");
     });
 });
