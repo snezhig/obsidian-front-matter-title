@@ -207,6 +207,8 @@ This feature has two options (click **Manage**):
 | **Adjust** | Add the title to the aliases without touching existing ones. |
 | **Replace** | Replace the current alias with the title. |
 
+If the title is the same as the filename, no alias is added and existing aliases stay as they are.
+
 |         Disabled         |         Enabled         |
 |:------------------------:|:-----------------------:|
 | ![](img/Alias%20Off.png) | ![](img/Alias%20On.png) |

@@ -19,7 +19,9 @@ export default abstract class AbstractStrategy implements StrategyInterface {
 
     process(alias: Alias, path: string): void {
         const title = this.resolver.resolve(path);
-        if (title) {
+        const basename = path.slice(path.lastIndexOf("/") + 1).replace(/\.md$/, "");
+        // Obsidian already finds a note by its filename, so the same alias would only duplicate it.
+        if (title && title !== basename) {
             this.modify(alias, title);
         }
     }
